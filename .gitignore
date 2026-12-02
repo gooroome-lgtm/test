@@ -1,0 +1,14 @@
+# macOS
+.DS_Store
+
+# 압축본 (원본 폴더와 중복)
+*.zip
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Office 임시 파일
+~$*

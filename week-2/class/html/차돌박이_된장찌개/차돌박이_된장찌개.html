@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>차돌박이 된장찌개</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --bg-hover: #f2f2f2;
+      --chip: #f2f2f2;
+      --chip-active-bg: #0f0f0f;
+      --chip-active-fg: #ffffff;
+      --text: #0f0f0f;
+      --muted: #606060;
+      --border: #e5e5e5;
+      --red: #ff0033;
+      --overlay: rgba(0, 0, 0, 0.8);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f0f0f;
+        --bg-hover: #272727;
+        --chip: #272727;
+        --chip-active-bg: #f1f1f1;
+        --chip-active-fg: #0f0f0f;
+        --text: #f1f1f1;
+        --muted: #aaaaaa;
+        --border: #3f3f3f;
+      }
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Roboto, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Helvetica Neue", sans-serif;
+    }
+    button { font: inherit; color: inherit; cursor: pointer; }
+
+    /* ── 상단 바 ── */
+    header {
+      position: sticky; top: 0; z-index: 10;
+      height: 56px;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 16px;
+      background: var(--bg);
+    }
+    .left, .right { display: flex; align-items: center; gap: 8px; }
+    .icon-btn {
+      width: 40px; height: 40px; border: 0; border-radius: 50%;
+      background: transparent; display: grid; place-items: center;
+    }
+    .icon-btn:hover { background: var(--bg-hover); }
+    .icon-btn svg { width: 24px; height: 24px; fill: currentColor; }
+    .logo { display: flex; align-items: center; gap: 4px; font-weight: 700; font-size: 19px; letter-spacing: -0.04em; text-decoration: none; color: inherit; }
+    .logo-mark {
+      width: 30px; height: 21px; border-radius: 6px; background: var(--red);
+      display: grid; place-items: center;
+    }
+    .logo-mark::after {
+      content: ""; border-left: 8px solid #fff;
+      border-top: 5px solid transparent; border-bottom: 5px solid transparent;
+      margin-left: 2px;
+    }
+    .logo sup { font-size: 10px; font-weight: 400; color: var(--muted); margin-left: 2px; }
+
+    .search { flex: 0 1 640px; display: flex; align-items: center; gap: 12px; margin: 0 24px; }
+    .search form { flex: 1; display: flex; }
+    .search input {
+      flex: 1; min-width: 0; height: 40px; padding: 0 16px;
+      border: 1px solid var(--border); border-right: 0;
+      border-radius: 40px 0 0 40px;
+      background: var(--bg); color: var(--text); font-size: 16px; outline: none;
+    }
+    .search input:focus { border-color: #1c62b9; }
+    .search .search-btn {
+      width: 64px; height: 40px; border: 1px solid var(--border);
+      border-radius: 0 40px 40px 0; background: var(--chip);
+      display: grid; place-items: center;
+    }
+    .search-btn svg { width: 22px; height: 22px; fill: currentColor; }
+    .avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: #c0630d; color: #fff; display: grid; place-items: center;
+      font-size: 14px; font-weight: 500;
+    }
+
+    /* ── 레이아웃 ── */
+    .layout { display: flex; }
+    nav.sidebar {
+      position: sticky; top: 56px; align-self: flex-start;
+      width: 240px; flex-shrink: 0; height: calc(100vh - 56px); overflow-y: auto;
+      padding: 12px;
+    }
+    .side-item {
+      display: flex; align-items: center; gap: 24px;
+      width: 100%; height: 40px; padding: 0 12px;
+      border: 0; border-radius: 10px; background: transparent;
+      font-size: 14px; text-align: left;
+    }
+    .side-item:hover { background: var(--bg-hover); }
+    .side-item.active { background: var(--bg-hover); font-weight: 500; }
+    .side-item svg { width: 24px; height: 24px; fill: currentColor; flex-shrink: 0; }
+    .side-sep { border-top: 1px solid var(--border); margin: 12px 0; }
+    .side-title { font-size: 16px; font-weight: 500; padding: 6px 12px; margin: 0; }
+    .side-note { font-size: 12px; color: var(--muted); padding: 12px; line-height: 1.6; }
+
+    main { flex: 1; min-width: 0; padding: 0 24px 48px; }
+
+    /* ── 칩 ── */
+    .chips {
+      position: sticky; top: 56px; z-index: 5;
+      display: flex; gap: 12px; padding: 12px 0;
+      background: var(--bg); overflow-x: auto; scrollbar-width: none;
+    }
+    .chip {
+      flex-shrink: 0; height: 32px; padding: 0 12px;
+      border: 0; border-radius: 8px; background: var(--chip);
+      font-size: 14px; font-weight: 500;
+    }
+    .chip:hover { filter: brightness(0.95); }
+    .chip.active { background: var(--chip-active-bg); color: var(--chip-active-fg); }
+
+    /* ── 영상 그리드 ── */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 40px 16px;
+      margin-top: 12px;
+    }
+    .card { cursor: pointer; border: 0; background: none; padding: 0; text-align: left; }
+    .card[hidden] { display: none; }
+    .thumb {
+      position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden;
+      background: var(--chip);
+    }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform .25s; display: block; }
+    .card:hover .thumb img { transform: scale(1.04); }
+    .card:hover .thumb { border-radius: 0; transition: border-radius .2s; }
+    .duration {
+      position: absolute; right: 8px; bottom: 8px;
+      padding: 1px 5px; border-radius: 4px;
+      background: rgba(0,0,0,.8); color: #fff; font-size: 12px; font-weight: 500;
+    }
+    .step-badge {
+      position: absolute; left: 8px; top: 8px;
+      padding: 3px 8px; border-radius: 4px;
+      background: var(--red); color: #fff; font-size: 12px; font-weight: 700;
+    }
+    .progress { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--red); width: 0; }
+    .meta { display: flex; gap: 12px; margin-top: 12px; }
+    .ch-icon {
+      width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+      background: #c0630d; color: #fff; display: grid; place-items: center; font-size: 16px;
+    }
+    .meta h3 {
+      margin: 0 0 4px; font-size: 16px; font-weight: 500; line-height: 22px;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .meta p { margin: 0; font-size: 14px; color: var(--muted); line-height: 20px; }
+    .done-mark { color: #2ba640; font-weight: 500; }
+
+    /* ── 재생 화면 (watch) ── */
+    .watch {
+      position: fixed; inset: 0; z-index: 20;
+      background: var(--bg); overflow-y: auto;
+      display: none;
+    }
+    .watch.open { display: block; }
+    .watch-inner {
+      display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 24px;
+      max-width: 1700px; margin: 0 auto; padding: 24px;
+    }
+    .player {
+      position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: 12px; overflow: hidden;
+    }
+    .player img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .player-nav {
+      position: absolute; top: 50%; transform: translateY(-50%);
+      width: 56px; height: 56px; border-radius: 50%; border: 0;
+      background: rgba(0,0,0,.55); color: #fff; font-size: 26px;
+      opacity: 0; transition: opacity .2s;
+    }
+    .player:hover .player-nav { opacity: 1; }
+    .player-nav:disabled { display: none; }
+    .player-nav.prev { left: 16px; }
+    .player-nav.next { right: 16px; }
+    .player-bar {
+      position: absolute; left: 0; right: 0; bottom: 0;
+      padding: 24px 16px 10px;
+      background: linear-gradient(transparent, rgba(0,0,0,.7));
+      color: #fff; font-size: 13px;
+    }
+    .seg { display: flex; gap: 3px; margin-bottom: 8px; }
+    .seg span { flex: 1; height: 4px; background: rgba(255,255,255,.3); border-radius: 2px; cursor: pointer; }
+    .seg span.on { background: var(--red); }
+
+    .watch h1 { font-size: 20px; line-height: 28px; margin: 12px 0 8px; font-weight: 700; }
+    .owner { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .owner .ch-icon { width: 40px; height: 40px; }
+    .owner b { display: block; font-size: 16px; font-weight: 500; }
+    .owner small { color: var(--muted); font-size: 12px; }
+    .actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      height: 36px; padding: 0 16px; border: 0; border-radius: 18px;
+      background: var(--chip); font-size: 14px; font-weight: 500;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .pill:hover { filter: brightness(0.93); }
+    .pill.primary { background: var(--chip-active-bg); color: var(--chip-active-fg); }
+    .pill.running { background: var(--red); color: #fff; }
+
+    .desc {
+      margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--chip);
+      font-size: 15px; line-height: 1.7;
+    }
+    .desc .stats { font-weight: 500; font-size: 14px; margin-bottom: 4px; }
+    .desc p { margin: 0 0 8px; }
+    .desc h4 { margin: 12px 0 4px; font-size: 15px; }
+    .desc ul { margin: 0; padding-left: 20px; }
+    .desc .tag { color: #3ea6ff; }
+
+    .upnext h2 { font-size: 16px; margin: 0 0 12px; display: flex; justify-content: space-between; align-items: center; }
+    .upnext h2 small { font-weight: 400; color: var(--muted); font-size: 13px; }
+    .playlist { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .pl-head { padding: 12px 16px; background: var(--chip); }
+    .pl-head b { display: block; font-size: 18px; }
+    .pl-head small { color: var(--muted); }
+    .pl-item {
+      display: flex; gap: 8px; align-items: center; width: 100%;
+      padding: 6px 8px 6px 0; border: 0; background: transparent; text-align: left;
+    }
+    .pl-item:hover { background: var(--bg-hover); }
+    .pl-item.current { background: var(--bg-hover); }
+    .pl-idx { width: 24px; text-align: center; font-size: 12px; color: var(--muted); flex-shrink: 0; }
+    .pl-item.current .pl-idx { color: var(--red); }
+    .pl-thumb { position: relative; width: 120px; aspect-ratio: 16/9; border-radius: 8px; overflow: hidden; flex-shrink: 0; }
+    .pl-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .pl-thumb .duration { font-size: 11px; right: 4px; bottom: 4px; }
+    .pl-item b { display: block; font-size: 14px; font-weight: 500; line-height: 20px; }
+    .pl-item small { color: var(--muted); font-size: 12px; }
+
+    .back { margin-bottom: 12px; }
+    .kbd-hint { color: var(--muted); font-size: 12px; margin-top: 12px; }
+    kbd { border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; font-family: inherit; }
+
+    /* ── 반응형 ── */
+    @media (max-width: 1100px) {
+      .watch-inner { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 900px) {
+      nav.sidebar { display: none; }
+    }
+    @media (max-width: 640px) {
+      header { padding: 0 8px; }
+      .search { margin: 0 8px; }
+      .search .search-btn { width: 48px; }
+      .logo sup, .right .icon-btn { display: none; }
+      main { padding: 0 16px 40px; }
+      .grid { grid-template-columns: 1fr; }
+      .watch-inner { padding: 0 0 24px; }
+      .watch-body, .upnext, .back { padding: 0 16px; }
+      .back { padding-top: 12px; }
+      .player { border-radius: 0; }
+      .player-nav { opacity: 1; width: 44px; height: 44px; font-size: 20px; }
+      .actions { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="left">
+      <button class="icon-btn" id="menuBtn" aria-label="메뉴">
+        <svg viewBox="0 0 24 24"><path d="M21 6H3V5h18v1zm0 5H3v1h18v-1zm0 6H3v1h18v-1z"/></svg>
+      </button>
+      <a class="logo" href="#" id="homeLink"><span class="logo-mark"></span>찌개Tube<sup>KR</sup></a>
+    </div>
+    <div class="search">
+      <form id="searchForm">
+        <input id="searchInput" type="search" placeholder="검색 (예: 감자, 두부, 볶기)">
+        <button class="search-btn" type="submit" aria-label="검색">
+          <svg viewBox="0 0 24 24"><path d="M16.3 15.6 21 20.3l-.7.7-4.7-4.7A7.5 7.5 0 1 1 16.3 15.6zM10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13z"/></svg>
+        </button>
+      </form>
+    </div>
+    <div class="right">
+      <button class="icon-btn" aria-label="알림">
+        <svg viewBox="0 0 24 24"><path d="M10 20h4a2 2 0 0 1-4 0zm10-2.5V19H4v-1.5l2-2V10c0-3.1 1.6-5.6 4.5-6.3V3a1.5 1.5 0 0 1 3 0v.7C16.4 4.4 18 6.9 18 10v5.5l2 2zM17 10c0-2.8-1.6-5-5-5s-5 2.2-5 5v6h10v-6z"/></svg>
+      </button>
+      <div class="avatar">정</div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="sidebar" id="sidebar">
+      <button class="side-item active" data-filter="all">
+        <svg viewBox="0 0 24 24"><path d="m12 4.4 7 6.1V20h-4v-6H9v6H5v-9.5l7-6.1M12 3 4 10v11h6v-6h4v6h6V10l-8-7z"/></svg>홈
+      </button>
+      <button class="side-item" data-open="0">
+        <svg viewBox="0 0 24 24"><path d="M4 6h16v1H4zm0 5h16v1H4zm0 5h10v1H4zm13-1 4 2.5-4 2.5z"/></svg>재료 보기
+      </button>
+      <button class="side-item" data-open="1">
+        <svg viewBox="0 0 24 24"><path d="M10 8v8l6-4-6-4zm2-6a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 19a9 9 0 1 1 0-18 9 9 0 0 1 0 18z"/></svg>처음부터 재생
+      </button>
+      <button class="side-item" data-open="7">
+        <svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2zm3 12.2V16H9v-1.8a6 6 0 1 1 6 0zM9 18h6v1H9zm1 2h4v1h-4z"/></svg>요리 팁
+      </button>
+      <div class="side-sep"></div>
+      <h3 class="side-title">레시피 정보</h3>
+      <div class="side-item" style="cursor:default">🍲 2인분</div>
+      <div class="side-item" style="cursor:default">⏱️ 약 30분</div>
+      <div class="side-item" style="cursor:default">👍 난이도 쉬움</div>
+      <div class="side-sep"></div>
+      <p class="side-note">쌀쌀한 저녁에 잘 어울리는, 국물 맛이 진한 찌개입니다.<br><br>이미지: AI 생성 (Nano Banana)</p>
+    </nav>
+
+    <main>
+      <div class="chips" id="chips">
+        <button class="chip active" data-filter="all">전체</button>
+        <button class="chip" data-filter="prep">재료·손질</button>
+        <button class="chip" data-filter="stir">볶기</button>
+        <button class="chip" data-filter="boil">끓이기</button>
+        <button class="chip" data-filter="finish">마무리</button>
+        <button class="chip" data-filter="tip">팁</button>
+      </div>
+      <div class="grid" id="grid"></div>
+    </main>
+  </div>
+
+  <!-- 재생 화면 -->
+  <section class="watch" id="watch" aria-modal="true" role="dialog">
+    <div class="watch-inner">
+      <div>
+        <div class="back"><button class="pill" id="closeWatch">← 목록으로</button></div>
+        <div class="player">
+          <img id="wImg" alt="">
+          <button class="player-nav prev" id="prevBtn" aria-label="이전 단계">‹</button>
+          <button class="player-nav next" id="nextBtn" aria-label="다음 단계">›</button>
+          <div class="player-bar">
+            <div class="seg" id="seg"></div>
+            <span id="wCounter"></span>
+          </div>
+        </div>
+        <div class="watch-body">
+          <h1 id="wTitle"></h1>
+          <div class="owner">
+            <div class="ch-icon">🍲</div>
+            <div><b>정빈의 집밥</b><small>구독자 1명 · 차돌박이 된장찌개 시리즈</small></div>
+            <div class="actions">
+              <button class="pill" id="timerBtn"></button>
+              <button class="pill" id="doneBtn"></button>
+              <button class="pill primary" id="nextPill">다음 단계 ›</button>
+            </div>
+          </div>
+          <div class="desc" id="wDesc"></div>
+          <p class="kbd-hint"><kbd>←</kbd> <kbd>→</kbd> 단계 이동 · <kbd>T</kbd> 타이머 · <kbd>Esc</kbd> 닫기</p>
+        </div>
+      </div>
+      <aside class="upnext">
+        <div class="playlist">
+          <div class="pl-head"><b>차돌박이 된장찌개</b><small id="plCount"></small></div>
+          <div id="plList"></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <script>
+    const ingredients = `
+      <h4>주재료</h4>
+      <ul>
+        <li>차돌박이 150g</li><li>애호박 1/3개</li><li>감자 1개(중간 크기)</li>
+        <li>양파 1/2개</li><li>두부 1/2모</li><li>표고버섯 2개 (또는 팽이버섯 1/2봉)</li>
+        <li>대파 1/2대</li><li>청양고추 1개</li><li>홍고추 1/2개 (선택)</li>
+      </ul>
+      <h4>양념</h4>
+      <ul>
+        <li>된장 2큰술</li><li>고추장 1/2큰술</li><li>고춧가루 1/2큰술</li>
+        <li>다진 마늘 1큰술</li><li>쌀뜨물 또는 멸치육수 500ml (없으면 물)</li>
+      </ul>`;
+
+    const tips = `
+      <ul>
+        <li><b>쌀뜨물</b>을 쓰면 국물이 훨씬 구수하고 부드러워집니다. 쌀을 씻을 때 두 번째 물을 받아두세요.</li>
+        <li>차돌박이에서 기름이 충분히 나오므로 <b>식용유는 넣지 않아도</b> 됩니다.</li>
+        <li>매운 걸 좋아하면 청양고추를 2개로 늘리세요.</li>
+        <li>갓 지은 밥, 계란후라이, 김치를 곁들이면 더 맛있게 드실 수 있습니다.</li>
+      </ul>`;
+
+    // timer: 초 단위 (0이면 타이머 없음)
+    const steps = [
+      { label: "재료", cat: "prep", img: "images/main.png", title: "재료 준비 | 차돌박이 된장찌개 2인분 (약 30분)", dur: "전체 보기", timer: 0,
+        text: "쌀쌀한 저녁에 잘 어울리는, 국물 맛이 진한 찌개입니다. 시작하기 전에 재료를 한 번에 꺼내 두세요.", extra: ingredients },
+      { label: "1단계", cat: "prep", img: "images/step1.png", title: "1단계 · 재료 손질", dur: "5:00", timer: 0,
+        text: "감자, 애호박, 양파는 한입 크기로 깍둑썰기 합니다. 두부는 1.5cm 정도로 깍둑썰고, 버섯은 먹기 좋게 썹니다. 대파와 고추는 어슷썰기 합니다." },
+      { label: "2단계", cat: "stir", img: "images/step2.png", title: "2단계 · 차돌박이 볶기", dur: "3:00", timer: 30,
+        text: "달군 냄비에 기름 없이 차돌박이를 넣고 중불에서 볶습니다. 기름이 나오면서 고기가 반쯤 익으면 다진 마늘을 넣고 <b>30초</b> 더 볶습니다." },
+      { label: "3단계", cat: "stir", img: "images/step3.png", title: "3단계 · 된장 볶기", dur: "1:00", timer: 60,
+        text: "된장과 고추장을 넣고 고기와 함께 <b>1분</b> 정도 볶습니다. 이렇게 하면 장의 풋내가 날아가고 감칠맛이 깊어집니다." },
+      { label: "4단계", cat: "boil", img: "images/step4.png", title: "4단계 · 끓이기", dur: "5:00", timer: 300,
+        text: "쌀뜨물(또는 육수)을 붓고 감자를 넣어 센 불에서 끓입니다. 끓기 시작하면 중불로 줄이고 <b>5분</b>간 끓입니다." },
+      { label: "5단계", cat: "boil", img: "images/step5.png", title: "5단계 · 채소 넣기", dur: "5:00", timer: 300,
+        text: "애호박, 양파, 버섯을 넣고 <b>5분</b> 더 끓입니다. 위에 뜨는 거품과 기름은 숟가락으로 걷어내면 국물이 깔끔해집니다." },
+      { label: "6단계", cat: "finish", img: "images/step6.png", title: "6단계 · 마무리 (완성!)", dur: "3:00", timer: 180,
+        text: "두부, 고춧가루, 청양고추, 홍고추, 대파를 넣고 <b>2~3분</b> 더 끓이면 완성입니다. 간을 보고 싱거우면 된장을 조금 더 풀어주세요." },
+      { label: "팁", cat: "tip", img: "images/main.png", title: "더 맛있게 먹는 팁 4가지", dur: "TIP", timer: 0,
+        text: "알아두면 국물 맛이 달라지는 작은 요령들입니다.", extra: tips },
+    ];
+
+    const done = new Set();
+    let current = 0;
+    let timer = { id: null, left: 0, step: -1 };
+
+    const $ = (id) => document.getElementById(id);
+    const grid = $("grid");
+
+    const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    const plain = (html) => html.replace(/<[^>]+>/g, "");
+
+    function renderGrid() {
+      grid.innerHTML = steps.map((s, i) => `
+        <button class="card" data-i="${i}" data-cat="${s.cat}">
+          <div class="thumb">
+            <img src="${s.img}" alt="${s.title}" loading="lazy">
+            <span class="step-badge">${s.label}</span>
+            <span class="duration">${s.dur}</span>
+            <div class="progress" style="width:${done.has(i) ? 100 : 0}%"></div>
+          </div>
+          <div class="meta">
+            <div class="ch-icon">🍲</div>
+            <div>
+              <h3>${s.title}</h3>
+              <p>정빈의 집밥</p>
+              <p>${done.has(i) ? '<span class="done-mark">✓ 완료함</span>' : (i === 0 ? "먼저 확인하세요" : i === 7 ? "조리 팁" : `${i}/6 단계`)}</p>
+            </div>
+          </div>
+        </button>`).join("");
+      applyFilter();
+    }
+
+    let filter = "all", query = "";
+    function applyFilter() {
+      grid.querySelectorAll(".card").forEach((c) => {
+        const s = steps[c.dataset.i];
+        const okCat = filter === "all" || s.cat === filter;
+        const hay = (s.title + plain(s.text) + plain(s.extra || "")).toLowerCase();
+        c.hidden = !(okCat && (!query || hay.includes(query)));
+      });
+    }
+
+    function setFilter(f) {
+      filter = f;
+      document.querySelectorAll("[data-filter]").forEach((b) => b.classList.toggle("active", b.dataset.filter === f));
+      applyFilter();
+    }
+
+    function openStep(i) {
+      current = i;
+      const s = steps[i];
+      $("wImg").src = s.img;
+      $("wImg").alt = s.title;
+      $("wTitle").textContent = s.title;
+      $("wCounter").textContent = i === 0 ? "재료 준비" : i === 7 ? "요리 팁" : `${i} / 6 단계`;
+      $("wDesc").innerHTML = `
+        <div class="stats">${s.label} · 예상 ${s.dur} <span class="tag">#된장찌개 #차돌박이 #집밥</span></div>
+        <p>${s.text}</p>${s.extra || ""}`;
+      $("prevBtn").disabled = i === 0;
+      $("nextBtn").disabled = i === steps.length - 1;
+      $("nextPill").style.display = i === steps.length - 1 ? "none" : "";
+      $("nextPill").textContent = i === steps.length - 2 ? "팁 보기 ›" : "다음 단계 ›";
+
+      $("seg").innerHTML = steps.map((_, k) => `<span data-i="${k}" class="${k <= i ? "on" : ""}"></span>`).join("");
+      $("plCount").textContent = `정빈의 집밥 · ${i + 1} / ${steps.length}`;
+      $("plList").innerHTML = steps.map((p, k) => `
+        <button class="pl-item ${k === i ? "current" : ""}" data-i="${k}">
+          <span class="pl-idx">${k === i ? "▶" : done.has(k) ? "✓" : k + 1}</span>
+          <span class="pl-thumb"><img src="${p.img}" alt=""><span class="duration">${p.dur}</span></span>
+          <span><b>${p.title}</b><small>정빈의 집밥</small></span>
+        </button>`).join("");
+
+      updateDoneBtn();
+      updateTimerBtn();
+      const w = $("watch");
+      if (!w.classList.contains("open")) {
+        w.classList.add("open");
+        document.body.style.overflow = "hidden";
+      }
+      w.scrollTop = 0;
+      history.replaceState(null, "", `#step-${i}`);
+    }
+
+    function closeWatch() {
+      $("watch").classList.remove("open");
+      document.body.style.overflow = "";
+      history.replaceState(null, "", location.pathname);
+      renderGrid();
+    }
+
+    function updateDoneBtn() {
+      const d = done.has(current);
+      $("doneBtn").textContent = d ? "✓ 완료함" : "👍 완료 표시";
+      $("doneBtn").classList.toggle("primary", d);
+    }
+
+    // ── 타이머 ──
+    function updateTimerBtn() {
+      const btn = $("timerBtn");
+      const s = steps[current];
+      if (timer.id && timer.step === current) {
+        btn.textContent = `⏱ ${fmt(timer.left)} (멈추기)`;
+        btn.classList.add("running");
+        btn.style.display = "";
+      } else if (s.timer) {
+        btn.textContent = `⏱ ${fmt(s.timer)} 타이머`;
+        btn.classList.remove("running");
+        btn.style.display = "";
+      } else if (timer.id) {
+        btn.textContent = `⏱ ${steps[timer.step].label} ${fmt(timer.left)}`;
+        btn.classList.add("running");
+        btn.style.display = "";
+      } else {
+        btn.style.display = "none";
+      }
+    }
+
+    function toggleTimer() {
+      if (timer.id) {
+        clearInterval(timer.id);
+        const wasStep = timer.step;
+        timer = { id: null, left: 0, step: -1 };
+        if (wasStep === current || !steps[current].timer) { updateTimerBtn(); return; }
+      }
+      const sec = steps[current].timer;
+      if (!sec) return;
+      timer = { step: current, left: sec, id: setInterval(tick, 1000) };
+      updateTimerBtn();
+    }
+
+    function tick() {
+      timer.left--;
+      if (timer.left <= 0) {
+        clearInterval(timer.id);
+        const label = steps[timer.step].label;
+        timer = { id: null, left: 0, step: -1 };
+        updateTimerBtn();
+        beep();
+        setTimeout(() => alert(`⏰ ${label} 시간이 다 됐어요!`), 50);
+        return;
+      }
+      updateTimerBtn();
+    }
+
+    function beep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        [0, 0.35, 0.7].forEach((t) => {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.frequency.value = 880; o.connect(g); g.connect(ctx.destination);
+          g.gain.setValueAtTime(0.2, ctx.currentTime + t);
+          g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + 0.3);
+          o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.3);
+        });
+      } catch (e) {}
+    }
+
+    // ── 이벤트 ──
+    grid.addEventListener("click", (e) => {
+      const c = e.target.closest(".card");
+      if (c) openStep(+c.dataset.i);
+    });
+    $("chips").addEventListener("click", (e) => {
+      const b = e.target.closest(".chip");
+      if (b) setFilter(b.dataset.filter);
+    });
+    $("sidebar").addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      if (b.dataset.filter) setFilter(b.dataset.filter);
+      if (b.dataset.open) openStep(+b.dataset.open);
+    });
+    $("searchForm").addEventListener("submit", (e) => e.preventDefault());
+    $("searchInput").addEventListener("input", (e) => { query = e.target.value.trim().toLowerCase(); applyFilter(); });
+    $("homeLink").addEventListener("click", (e) => { e.preventDefault(); $("searchInput").value = ""; query = ""; setFilter("all"); });
+    $("menuBtn").addEventListener("click", () => {
+      const sb = $("sidebar");
+      sb.style.display = getComputedStyle(sb).display === "none" ? "block" : "none";
+    });
+
+    $("prevBtn").addEventListener("click", () => current > 0 && openStep(current - 1));
+    $("nextBtn").addEventListener("click", () => current < steps.length - 1 && openStep(current + 1));
+    $("nextPill").addEventListener("click", () => { done.add(current); openStep(current + 1); });
+    $("closeWatch").addEventListener("click", closeWatch);
+    $("doneBtn").addEventListener("click", () => {
+      done.has(current) ? done.delete(current) : done.add(current);
+      openStep(current);
+    });
+    $("timerBtn").addEventListener("click", toggleTimer);
+    $("seg").addEventListener("click", (e) => { const s = e.target.closest("span"); if (s) openStep(+s.dataset.i); });
+    $("plList").addEventListener("click", (e) => { const b = e.target.closest(".pl-item"); if (b) openStep(+b.dataset.i); });
+
+    document.addEventListener("keydown", (e) => {
+      if (!$("watch").classList.contains("open")) return;
+      if (e.key === "ArrowRight" && current < steps.length - 1) openStep(current + 1);
+      else if (e.key === "ArrowLeft" && current > 0) openStep(current - 1);
+      else if (e.key === "Escape") closeWatch();
+      else if (e.key.toLowerCase() === "t") toggleTimer();
+    });
+
+    renderGrid();
+    const m = location.hash.match(/^#step-(\d)$/);
+    if (m && steps[+m[1]]) openStep(+m[1]);
+  </script>
+</body>
+</html>

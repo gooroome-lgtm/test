@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>짧고도 긴 1년 | 공식 홈페이지</title>
+<meta name="description" content="스페셜 겨울 드라마 〈짧고도 긴 1년〉 공식 홈페이지">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Nanum+Myeongjo:wght@400;700;800&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#fbfaf7;
+    --paper-2:#f4f1ea;
+    --white:#ffffff;
+    --ink:#161616;
+    --ink-2:#4a4743;
+    --muted:#8c867c;
+    --line:#e2ddd2;
+    --gold:#a88a55;
+    --wine:#6e1f2e;
+    --serif:'Nanum Myeongjo', AppleMyungjo, serif;
+    --display:'Cormorant Garamond', 'Nanum Myeongjo', serif;
+    --sans:'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--paper);
+    color:var(--ink-2);
+    font-family:var(--sans);
+    font-weight:300;
+    line-height:1.9;
+    overflow-x:hidden;
+    word-break:keep-all;
+    -webkit-font-smoothing:antialiased;
+  }
+  img{max-width:100%;display:block}
+  a{color:inherit;text-decoration:none}
+
+  /* ---------- 눈 내리는 배경 (흰 바탕에서도 보이도록 은빛 눈송이) ---------- */
+  .snow{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
+  .snow span{
+    position:absolute;top:-10px;border-radius:50%;
+    background:radial-gradient(circle,#ffffff 0%,#e9edf3 60%,rgba(233,237,243,0) 100%);
+    box-shadow:0 0 3px rgba(140,150,170,.45);
+    animation:fall linear infinite;
+  }
+  @keyframes fall{ to{transform:translate3d(var(--drift,20px),105vh,0)} }
+  @media (prefers-reduced-motion: reduce){ .snow{display:none} html{scroll-behavior:auto} }
+
+  /* ---------- 상단 공지 + 내비 ---------- */
+  .notice{
+    background:var(--ink);color:#efe9dd;text-align:center;
+    font-size:11px;letter-spacing:.32em;padding:9px 16px;
+  }
+  header{
+    position:sticky;top:0;z-index:40;
+    background:rgba(251,250,247,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+    display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
+    padding:18px clamp(16px,4vw,56px);
+  }
+  .logo{grid-column:2;text-align:center;font-family:var(--serif);font-weight:800;font-size:21px;color:var(--ink);letter-spacing:.18em}
+  .logo small{display:block;font-family:var(--display);font-weight:500;font-size:11px;letter-spacing:.5em;color:var(--muted);margin-top:2px}
+  nav{grid-column:1;grid-row:1;display:flex;gap:clamp(14px,2.2vw,30px);font-size:12px;letter-spacing:.14em;color:var(--ink-2)}
+  nav a{position:relative;padding-bottom:2px}
+  nav a::after{content:"";position:absolute;left:0;right:100%;bottom:0;height:1px;background:var(--ink);transition:right .4s ease}
+  nav a:hover::after{right:0}
+  .head-right{grid-column:3;justify-self:end;font-family:var(--display);font-size:13px;letter-spacing:.3em;color:var(--muted)}
+  @media (max-width:760px){ nav,.head-right{display:none} }
+
+  /* ---------- 히어로 ---------- */
+  .hero{
+    display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);
+    align-items:center;gap:clamp(36px,6vw,104px);
+    padding:clamp(48px,7vw,96px) clamp(16px,6vw,112px) clamp(64px,8vw,112px);
+    background:linear-gradient(180deg,var(--white),var(--paper));
+  }
+  .poster-frame{justify-self:center;width:min(100%,500px);position:relative}
+  .poster-frame::before{
+    content:"";position:absolute;inset:-14px;border:1px solid var(--line);pointer-events:none;
+  }
+  .poster-wrap{position:relative;box-shadow:0 40px 80px -30px rgba(60,50,30,.25)}
+  .poster{width:100%;height:auto}
+  .poster-title{
+    position:absolute;left:0;right:0;top:7%;text-align:center;color:var(--ink);
+    display:flex;flex-direction:column;align-items:center;gap:6px;
+  }
+  .poster-title span{font-family:var(--display);font-size:clamp(9px,1.1vw,12px);letter-spacing:.6em;color:var(--ink-2)}
+  .poster-title b{font-family:var(--serif);font-weight:800;font-size:clamp(28px,3.4vw,44px);letter-spacing:.12em;line-height:1.3}
+  .poster-title em{font-style:normal;font-family:var(--serif);font-size:clamp(10px,1.1vw,13px);letter-spacing:.14em;color:var(--ink-2)}
+  .poster-cap{
+    display:flex;justify-content:space-between;margin-top:26px;
+    font-family:var(--display);font-size:12px;letter-spacing:.32em;color:var(--muted);
+  }
+  .hero-copy .eyebrow{
+    font-family:var(--display);font-size:13px;letter-spacing:.5em;color:var(--gold);margin-bottom:26px;
+  }
+  .hero-copy h1{
+    font-family:var(--serif);font-weight:800;color:var(--ink);
+    font-size:clamp(40px,5.4vw,80px);line-height:1.15;letter-spacing:.06em;white-space:nowrap;
+  }
+  .hero-copy .sub{font-family:var(--display);font-style:italic;font-size:clamp(17px,1.8vw,21px);color:var(--muted);margin-top:14px;letter-spacing:.04em}
+  .rule{width:56px;height:1px;background:var(--ink);margin:40px 0}
+  .logline{
+    font-family:var(--serif);font-size:clamp(18px,2vw,22px);line-height:1.9;color:var(--ink);
+  }
+  .logline small{display:block;font-family:var(--display);font-size:12px;letter-spacing:.45em;color:var(--gold);margin-bottom:12px}
+  .meta{display:flex;flex-wrap:wrap;gap:0;margin-top:40px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .meta span{flex:1 1 auto;text-align:center;font-size:12px;letter-spacing:.14em;padding:14px 12px;color:var(--ink-2)}
+  .meta span+span{border-left:1px solid var(--line)}
+  @media (max-width:880px){
+    .hero{grid-template-columns:1fr;text-align:center}
+    .poster-frame{width:min(100%,400px)}
+    .rule{margin:32px auto}
+  }
+
+  /* ---------- 공통 섹션 ---------- */
+  section.block{padding:clamp(88px,12vw,160px) clamp(16px,6vw,112px)}
+  .inner{max-width:1080px;margin:0 auto}
+  .sec-head{text-align:center;margin-bottom:clamp(48px,6vw,80px)}
+  .sec-head .en{font-family:var(--display);font-size:13px;letter-spacing:.55em;color:var(--gold)}
+  .sec-head h2{font-family:var(--serif);font-weight:700;font-size:clamp(26px,3.4vw,36px);color:var(--ink);margin-top:10px;letter-spacing:.12em}
+  .sec-head::after{content:"";display:block;width:1px;height:44px;background:var(--line);margin:28px auto 0}
+
+  /* ---------- 기획 의도 ---------- */
+  .intent{background:var(--white)}
+  .intent-body{max-width:680px;margin:0 auto;font-size:16px}
+  .intent-body p+p{margin-top:1.5em}
+  .intent-body .lead{
+    font-family:var(--serif);font-size:clamp(22px,2.8vw,28px);line-height:1.7;color:var(--ink);text-align:center;
+    margin-bottom:2em;
+  }
+  .intent-body em{font-style:normal;color:var(--wine);border-bottom:1px solid rgba(110,31,46,.25)}
+  .keywords{display:grid;grid-template-columns:repeat(3,1fr);margin-top:72px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .keywords div{padding:34px 18px;text-align:center}
+  .keywords div+div{border-left:1px solid var(--line)}
+  .keywords b{display:block;font-family:var(--serif);font-size:21px;color:var(--ink);font-weight:700;letter-spacing:.06em}
+  .keywords span{font-size:13px;color:var(--muted)}
+  @media (max-width:640px){ .keywords{grid-template-columns:1fr} .keywords div+div{border-left:none;border-top:1px solid var(--line)} }
+
+  /* ---------- 등장인물 ---------- */
+  .cast-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(20px,2.4vw,32px)}
+  .card{background:var(--white);border:1px solid var(--line);transition:transform .5s ease, box-shadow .5s ease}
+  .card:hover{transform:translateY(-6px);box-shadow:0 30px 60px -30px rgba(60,50,30,.28)}
+  .card .portrait{
+    aspect-ratio:4/3;display:grid;place-items:center;position:relative;
+    background:radial-gradient(circle at 50% 45%, var(--glow), transparent 62%), var(--paper-2);
+    border-bottom:1px solid var(--line);
+  }
+  .card .portrait svg{width:40%;height:auto}
+  .card .role{
+    position:absolute;top:16px;left:0;right:0;text-align:center;
+    font-family:var(--display);font-size:11px;letter-spacing:.42em;color:var(--muted);
+  }
+  .card .body{padding:30px 28px 34px;text-align:center}
+  .card h3{font-family:var(--serif);font-size:24px;font-weight:800;color:var(--ink);letter-spacing:.1em}
+  .card .tag{font-size:13px;color:var(--gold);margin:4px 0 18px;letter-spacing:.04em}
+  .card p{font-size:14.5px}
+  .card blockquote{
+    margin-top:22px;padding-top:18px;border-top:1px solid var(--line);
+    font-family:var(--serif);font-size:15px;color:var(--ink);
+  }
+  @media (max-width:900px){ .cast-grid{grid-template-columns:1fr;max-width:440px;margin:0 auto} }
+
+  /* ---------- 1화 줄거리 ---------- */
+  .episode{background:var(--white)}
+  .ep-title{text-align:center;margin-bottom:64px}
+  .ep-title .num{font-family:var(--display);font-size:15px;color:var(--gold);letter-spacing:.4em}
+  .ep-title h3{font-family:var(--serif);font-size:clamp(23px,3vw,30px);color:var(--ink);font-weight:700;letter-spacing:.08em}
+  .ep-title p{max-width:600px;margin:18px auto 0;color:var(--ink-2)}
+  .timeline{position:relative;max-width:760px;margin:0 auto}
+  .scene{display:grid;grid-template-columns:150px 1fr;gap:28px;padding:28px 0;border-top:1px solid var(--line)}
+  .scene:last-child{border-bottom:1px solid var(--line)}
+  .scene{grid-template-rows:auto 1fr;row-gap:0}
+  .scene .sn{grid-column:1;grid-row:1 / 3;font-family:var(--display);font-size:13px;letter-spacing:.12em;color:var(--muted);padding-top:4px}
+  .scene h4{grid-column:2;grid-row:1}
+  .scene p{grid-column:2;grid-row:2}
+  .scene.flash .sn{color:var(--wine)}
+  .scene.flash .sn::before{content:"FLASHBACK";display:block;font-size:10px;letter-spacing:.4em;margin-bottom:2px}
+  .scene h4{font-family:var(--serif);font-size:19px;color:var(--ink);margin-bottom:6px;letter-spacing:.03em}
+  .scene p{font-size:15px}
+  @media (max-width:640px){ .scene{grid-template-columns:1fr;gap:6px} .scene .sn,.scene h4,.scene p{grid-column:1;grid-row:auto} }
+
+  /* ---------- 명대사 ---------- */
+  .quotes-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:0;border-top:1px solid var(--line)}
+  .quote{
+    padding:44px 36px;border-bottom:1px solid var(--line);
+    display:flex;flex-direction:column;justify-content:space-between;gap:22px;text-align:center;
+  }
+  .quote:nth-child(odd):not(.big){border-left:1px solid var(--line)}
+  .quote.big{grid-column:1 / -1;padding:80px 30px;background:var(--white)}
+  .quote q{font-family:var(--serif);font-size:clamp(18px,2vw,21px);line-height:1.8;color:var(--ink);quotes:"“" "”"}
+  .quote.big q{font-size:clamp(24px,3.4vw,36px);letter-spacing:.04em}
+  .quote cite{font-style:normal;font-family:var(--display);font-size:13px;color:var(--gold);letter-spacing:.2em}
+  @media (max-width:720px){ .quotes-grid{grid-template-columns:1fr} .quote:nth-child(odd):not(.big){border-left:none} }
+
+  /* ---------- 푸터 ---------- */
+  footer{background:var(--ink);color:#bdb6a8;padding:72px 16px 64px;text-align:center;font-size:12px;letter-spacing:.06em}
+  footer .logo{display:block;color:#f6f1e7;font-size:24px;margin-bottom:6px}
+  footer .logo small{color:#8f887b}
+  footer .next{font-family:var(--serif);font-size:15px;color:#e9e3d6;margin:28px 0 18px;letter-spacing:0}
+
+  /* 스크롤 등장 애니메이션 */
+  .reveal{opacity:0;transform:translateY(24px);transition:opacity 1.1s ease, transform 1.1s ease}
+  .reveal.on{opacity:1;transform:none}
+  @media (prefers-reduced-motion: reduce){ .reveal{opacity:1;transform:none;transition:none} }
+</style>
+</head>
+<body>
+
+<div class="snow" aria-hidden="true"></div>
+
+<div class="notice">THE FIRST SNOW EDITION · 첫눈 오는 날 공개</div>
+
+<header>
+  <nav>
+    <a href="#intent">기획 의도</a>
+    <a href="#cast">등장인물</a>
+    <a href="#episode">1화 줄거리</a>
+    <a href="#quotes">명대사</a>
+  </nav>
+  <a class="logo" href="#top">짧고도 긴 1년<small>SHORT &amp; LONG</small></a>
+  <span class="head-right">WINTER 2026</span>
+</header>
+
+<main id="top">
+
+  <!-- ===== 히어로: 메인 포스터 + 로그라인 ===== -->
+  <section class="hero">
+    <figure class="poster-frame">
+      <div class="poster-wrap">
+        <img class="poster" src="poster.jpg" width="994" height="1500"
+             alt="함박눈이 내리는 하얀 거리, 가로등 옆에서 손을 맞잡은 두 사람의 뒷모습을 담은 메인 포스터">
+        <div class="poster-title" aria-hidden="true">
+          <span>SHORT &amp; LONG</span>
+          <b>짧고도 긴 1년</b>
+          <em>만난 지 365일, 일곱 번 고쳐 쓴 편지 한 통</em>
+        </div>
+      </div>
+      <figcaption class="poster-cap"><span>MAIN POSTER</span><span>EP.01</span></figcaption>
+    </figure>
+    <div class="hero-copy">
+      <p class="eyebrow">SPECIAL WINTER DRAMA</p>
+      <h1>짧고도 긴 1년</h1>
+      <p class="sub">EP.01 「우리의 첫 번째 겨울」</p>
+      <div class="rule"></div>
+
+      <p class="logline">
+        <small>LOGLINE</small>
+        시간 같은 건 믿지 않던 남자가, 만난 지 365일째 되는 날
+        일곱 번 고쳐 쓴 편지 한 통으로 ‘평생’을 약속하는 이야기.
+      </p>
+
+      <div class="meta">
+        <span>로맨스 · 힐링</span>
+        <span>첫눈 오는 날 공개</span>
+        <span>15세 이상 관람가</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 기획 의도 ===== -->
+  <section class="block intent" id="intent">
+    <div class="inner">
+      <div class="sec-head reveal">
+        <p class="en">PLANNING INTENTION</p>
+        <h2>기획 의도</h2>
+      </div>
+      <div class="intent-body reveal">
+        <p class="lead">숫자로 쓰면 짧은데,<br>왜 아주 오래전부터 알았던 것 같을까.</p>
+        <p>
+          운명적인 재회도, 숨겨진 출생의 비밀도 없습니다. 〈짧고도 긴 1년〉은 메뉴판 뒤에 얼굴을 숨기던 두 사람이
+          서로의 입맛과 웃음소리, 피곤할 때 짓는 표정까지 알게 되기까지의 <em>평범한 365일</em>을 따라갑니다.
+        </p>
+        <p>
+          봄의 벚꽃, 여름밤의 다툼, 가을의 우산 하나, 감기에 걸린 날의 죽 한 봉지.
+          누구나 겪어 봤을 작은 장면들이 모여 한 사람의 세상이 조용히 바뀌는 과정을 그리고 싶었습니다.
+        </p>
+        <p>
+          메시지 한 줄이면 마음을 전할 수 있는 시대에, 일주일 동안 편지 한 통을 일곱 번 고쳐 쓰는 남자가 있습니다.
+          이 드라마는 그 <em>서툴고 느린 진심</em>이 여전히 가장 큰 고백이 될 수 있다는 이야기이자,
+          지금 곁에 있는 사람과의 ‘오늘’을 다시 바라보게 하는 작은 겨울 선물입니다.
+        </p>
+      </div>
+      <div class="keywords reveal">
+        <div><b>365일</b><span>짧고도 길었던 우리의 시간</span></div>
+        <div><b>일곱 번째 편지</b><span>고쳐 쓴 만큼 깊어진 진심</span></div>
+        <div><b>첫눈</b><span>함께 맞으면 평생 간다는 약속</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 등장인물 ===== -->
+  <section class="block" id="cast">
+    <div class="inner">
+      <div class="sec-head reveal">
+        <p class="en">CHARACTERS</p>
+        <h2>등장인물</h2>
+      </div>
+      <div class="cast-grid">
+
+        <article class="card reveal" style="--glow:rgba(168,138,85,.18)">
+          <div class="portrait">
+            <span class="role">남자 주인공</span>
+            <!-- 편지 아이콘 -->
+            <svg viewBox="0 0 120 90" fill="none" stroke="#a88a55" stroke-width="3" stroke-linejoin="round" aria-hidden="true">
+              <rect x="6" y="10" width="108" height="72" rx="6"/>
+              <path d="M6 16 L60 54 L114 16"/>
+              <path d="M60 70 c-5 -8 -16 -3 -11 5 l11 10 l11 -10 c5 -8 -6 -13 -11 -5z" fill="#6e1f2e" stroke="none"/>
+            </svg>
+          </div>
+          <div class="body">
+            <h3>나</h3>
+            <p class="tag">시간 같은 건 믿지 않던 남자</p>
+            <p>
+              시간은 인간이 만든 개념일 뿐이라 믿는 남자. 1주년을 앞두고 편지 한 통을 일주일째, 일곱 번이나 고쳐 쓰는 중이다.
+              말보다 행동이 앞서서, 우산을 같이 쓰면 자기 어깨가 다 젖는 줄도 모른다.
+            </p>
+            <blockquote>“당신을 만나 참된 사랑을 깨닫습니다.”</blockquote>
+          </div>
+        </article>
+
+        <article class="card reveal" style="--glow:rgba(143,163,191,.25)">
+          <div class="portrait">
+            <span class="role">여자 주인공</span>
+            <!-- 눈송이 아이콘 -->
+            <svg viewBox="0 0 100 100" fill="none" stroke="#8fa3bf" stroke-width="3.2" stroke-linecap="round" aria-hidden="true">
+              <g transform="translate(50 50)">
+                <g id="arm"><line x1="0" y1="0" x2="0" y2="-42"/><path d="M-10 -32 L0 -22 L10 -32"/><path d="M-8 -44 L0 -36 L8 -44"/></g>
+                <use href="#arm" transform="rotate(60)"/><use href="#arm" transform="rotate(120)"/>
+                <use href="#arm" transform="rotate(180)"/><use href="#arm" transform="rotate(240)"/><use href="#arm" transform="rotate(300)"/>
+              </g>
+            </svg>
+          </div>
+          <div class="body">
+            <h3>그녀</h3>
+            <p class="tag">그의 세상을 조용히 바꿔 놓은 여자</p>
+            <p>
+              눈치가 빠르지만 오늘만큼은 아무것도 모르는 척한다. 다툰 밤엔 먼저 뛰어와 소매를 붙잡고,
+              그가 아플 땐 죽 봉지를 들고 초인종을 누르는 사람. 첫눈에 얽힌 속설을 굳게 믿는다.
+            </p>
+            <blockquote>“첫눈 오는 날 같이 있는 사람이랑 평생 간대.”</blockquote>
+          </div>
+        </article>
+
+        <article class="card reveal" style="--glow:rgba(168,138,85,.14)">
+          <div class="portrait">
+            <span class="role">특별 출연</span>
+            <!-- 뚝배기 아이콘 -->
+            <svg viewBox="0 0 120 100" fill="none" stroke="#a88a55" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M40 30 c-6 -8 6 -12 0 -22 M60 30 c-6 -8 6 -12 0 -22 M80 30 c-6 -8 6 -12 0 -22"/>
+              <path d="M10 44 H110 C108 74 88 90 60 90 C32 90 12 74 10 44 Z"/>
+              <path d="M4 44 H116"/>
+            </svg>
+          </div>
+          <div class="body">
+            <h3>동네 식당 직원</h3>
+            <p class="tag">두 사람의 1년을 지켜본 유일한 증인</p>
+            <p>
+              1년 전, 메뉴판만 20분째 들여다보던 두 사람의 어색한 첫 주문을 받았던 사람.
+              그리고 1년 뒤, 같은 창가 자리에서 한 치의 망설임도 없이 동시에 터져 나온 주문을 다시 받는다.
+            </p>
+            <blockquote>“주문하시겠어요?”</blockquote>
+          </div>
+        </article>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 1화 줄거리 ===== -->
+  <section class="block episode" id="episode">
+    <div class="inner">
+      <div class="sec-head reveal">
+        <p class="en">EPISODE</p>
+        <h2>1화 줄거리</h2>
+      </div>
+      <div class="ep-title reveal">
+        <p class="num">EP. 01</p>
+        <h3>우리의 첫 번째 겨울</h3>
+        <p>만난 지 365일째 되는 날. 일곱 번 고쳐 쓴 편지를 주머니에 넣고, 그는 1년 전 처음 만났던 그 식당으로 향한다.</p>
+      </div>
+
+      <div class="timeline">
+        <div class="scene reveal">
+          <p class="sn">S#1 · 나의 방 / 아침</p>
+          <h4>D-DAY ♥ 365일</h4>
+          <p>하얀 겨울 햇살 속에서 울리는 1주년 알람. 구겨진 편지지들 사이, 단 한 장 반듯하게 접힌 일곱 번째 편지가 놓여 있다.</p>
+        </div>
+        <div class="scene flash reveal">
+          <p class="sn">S#2 · 회상 / 1년 전, 작은 동네 식당</p>
+          <h4>“그쪽이 드시는 거요.”</h4>
+          <p>메뉴판으로 얼굴을 반쯤 가린 채 눈치만 보던 첫 만남. 동시에 터진 어색한 웃음이 인생에서 가장 중요한 장면이 될 줄, 그때는 몰랐다.</p>
+        </div>
+        <div class="scene reveal">
+          <p class="sn">S#3 · 같은 식당 / 저녁 (현재)</p>
+          <h4>김치찌개 하나, 제육볶음 하나</h4>
+          <p>같은 창가, 같은 자리. 이제는 고민 없이 동시에 주문하는 두 사람. “너 그때 메뉴판 거꾸로 들고 있었잖아.” “아니거든!”</p>
+        </div>
+        <div class="scene reveal">
+          <p class="sn">S#4 · 식사 후</p>
+          <h4>떨리는 손끝</h4>
+          <p>주머니 속 편지를 만지작거리던 그가 마침내 편지를 테이블 위에 올려놓는다. “이거... 읽어 줄래?”</p>
+        </div>
+        <div class="scene flash reveal">
+          <p class="sn">S#5 · 편지 (보이스오버)</p>
+          <h4>짧고도 길었던 1년</h4>
+          <p>편지를 읽는 그녀의 얼굴 위로 지난 사계절이 교차한다. 벚꽃 아래 처음 잡은 손, 여름밤의 다툼과 화해, 젖은 어깨, 그리고 죽 한 봉지.</p>
+        </div>
+        <div class="scene reveal">
+          <p class="sn">S#6 · 테이블</p>
+          <h4>“화장 다 번졌잖아.”</h4>
+          <p>한참을 말없이 고개 숙인 그녀가 그의 손을 꼭 잡는다. 붉어진 눈시울 앞에서 그는 웃으며 말한다. “예뻐. 지금도.”</p>
+        </div>
+        <div class="scene reveal">
+          <p class="sn">S#7 · 골목길 / 밤</p>
+          <h4>첫눈</h4>
+          <p>코트 주머니 속에 함께 넣은 두 손. 가로등 불빛 아래 첫눈이 쏟아지고, 두 사람은 ‘평생’을 약속한다.</p>
+        </div>
+        <div class="scene reveal">
+          <p class="sn">S#8 · 나의 방 / 늦은 밤</p>
+          <h4>내년 오늘의 일기</h4>
+          <p>일기를 쓰는 그에게 도착한 메시지. “내년 오늘도 그 식당 가자. 그리고 편지 또 써 줘. 이번엔 두 장. ♥”</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 명대사 ===== -->
+  <section class="block" id="quotes">
+    <div class="inner">
+      <div class="sec-head reveal">
+        <p class="en">BEST LINES</p>
+        <h2>명대사</h2>
+      </div>
+      <div class="quotes-grid">
+        <figure class="quote big reveal">
+          <q>그럼 됐네. … 평생 가는 거.</q>
+          <cite>— 나, S#7 첫눈 내리는 골목길</cite>
+        </figure>
+        <figure class="quote reveal">
+          <q>1년. 숫자로 쓰면 이렇게 짧은데... 왜 나는 이 사람을 아주 오래전부터 알았던 것 같을까.</q>
+          <cite>— 나 (내레이션), S#1</cite>
+        </figure>
+        <figure class="quote reveal">
+          <q>당신을 만나 겸손을 배우고, 당신을 만나 운명을 알게 되고, 당신을 만나 참된 사랑을 깨닫습니다.</q>
+          <cite>— 나의 편지, S#5</cite>
+        </figure>
+        <figure class="quote reveal">
+          <q>드라마는 다 실화를 바탕으로 만든 거래.</q>
+          <cite>— 나, S#7</cite>
+        </figure>
+        <figure class="quote reveal">
+          <q>내년 오늘도 그 식당 가자. 그리고 편지 또 써 줘. 이번엔 두 장.</q>
+          <cite>— 그녀의 메시지, S#8</cite>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <span class="logo">짧고도 긴 1년<small>SHORT &amp; LONG</small></span>
+  <p class="next">쿠키 영상 — 다음 날 아침, 그녀의 책상 위 액자 속에 담긴 편지 한 통.</p>
+  <p>원작: 2026년 11월 28일 일기 〈1주년 일기, K-Drama Ver.〉</p>
+</footer>
+
+<script>
+  // 눈 내리기
+  (function(){
+    const box = document.querySelector('.snow');
+    if (!box || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const count = innerWidth < 640 ? 35 : 70;
+    for (let i = 0; i < count; i++){
+      const s = document.createElement('span');
+      const size = Math.random() * 5 + 3;
+      s.style.width = s.style.height = size + 'px';
+      s.style.left = Math.random() * 100 + 'vw';
+      s.style.opacity = (Math.random() * .4 + .55).toFixed(2);
+      s.style.setProperty('--drift', (Math.random() * 80 - 40) + 'px');
+      s.style.animationDuration = (Math.random() * 10 + 9) + 's';
+      s.style.animationDelay = (-Math.random() * 18) + 's';
+      if (size > 5) s.style.filter = 'blur(1px)';
+      box.appendChild(s);
+    }
+  })();
+
+  // 스크롤하면 섹션이 부드럽게 나타나기
+  (function(){
+    const els = document.querySelectorAll('.reveal');
+    if (!('IntersectionObserver' in window)) { els.forEach(e => e.classList.add('on')); return; }
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(e => { if (e.isIntersecting){ e.target.classList.add('on'); io.unobserve(e.target); } });
+    }, { threshold: .15 });
+    els.forEach(e => io.observe(e));
+  })();
+</script>
+</body>
+</html>

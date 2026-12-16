@@ -145,15 +145,13 @@
   .cast-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(20px,2.4vw,32px)}
   .card{background:var(--white);border:1px solid var(--line);transition:transform .5s ease, box-shadow .5s ease}
   .card:hover{transform:translateY(-6px);box-shadow:0 30px 60px -30px rgba(60,50,30,.28)}
-  .card .portrait{
-    aspect-ratio:4/3;display:grid;place-items:center;position:relative;
-    background:radial-gradient(circle at 50% 45%, var(--glow), transparent 62%), var(--paper-2);
-    border-bottom:1px solid var(--line);
-  }
-  .card .portrait svg{width:40%;height:auto}
+  .card{overflow:hidden}
+  .card .portrait{aspect-ratio:4/5;position:relative;overflow:hidden;background:var(--paper-2)}
+  .card .portrait img{width:100%;height:100%;object-fit:cover;transition:transform 1.2s ease}
+  .card:hover .portrait img{transform:scale(1.04)}
   .card .role{
-    position:absolute;top:16px;left:0;right:0;text-align:center;
-    font-family:var(--display);font-size:11px;letter-spacing:.42em;color:var(--muted);
+    position:absolute;top:16px;left:50%;transform:translateX(-50%);z-index:1;white-space:nowrap;
+    font-size:11px;letter-spacing:.3em;color:var(--ink);background:rgba(255,255,255,.88);padding:5px 14px;
   }
   .card .body{padding:30px 28px 34px;text-align:center}
   .card h3{font-family:var(--serif);font-size:24px;font-weight:800;color:var(--ink);letter-spacing:.1em}
@@ -171,18 +169,18 @@
   .ep-title .num{font-family:var(--display);font-size:15px;color:var(--gold);letter-spacing:.4em}
   .ep-title h3{font-family:var(--serif);font-size:clamp(23px,3vw,30px);color:var(--ink);font-weight:700;letter-spacing:.08em}
   .ep-title p{max-width:600px;margin:18px auto 0;color:var(--ink-2)}
-  .timeline{position:relative;max-width:760px;margin:0 auto}
-  .scene{display:grid;grid-template-columns:150px 1fr;gap:28px;padding:28px 0;border-top:1px solid var(--line)}
+  .timeline{position:relative;max-width:920px;margin:0 auto}
+  .scene{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);column-gap:36px;align-items:center;padding:32px 0;border-top:1px solid var(--line)}
   .scene:last-child{border-bottom:1px solid var(--line)}
-  .scene{grid-template-rows:auto 1fr;row-gap:0}
-  .scene .sn{grid-column:1;grid-row:1 / 3;font-family:var(--display);font-size:13px;letter-spacing:.12em;color:var(--muted);padding-top:4px}
-  .scene h4{grid-column:2;grid-row:1}
-  .scene p{grid-column:2;grid-row:2}
+  .scene-img{grid-row:1 / 4;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover}
+  .scene .sn,.scene h4,.scene p{grid-column:2}
+  .scene .sn{font-family:var(--display);font-size:13px;letter-spacing:.12em;color:var(--muted);align-self:end}
+  .scene p{align-self:start}
   .scene.flash .sn{color:var(--wine)}
   .scene.flash .sn::before{content:"FLASHBACK";display:block;font-size:10px;letter-spacing:.4em;margin-bottom:2px}
   .scene h4{font-family:var(--serif);font-size:19px;color:var(--ink);margin-bottom:6px;letter-spacing:.03em}
   .scene p{font-size:15px}
-  @media (max-width:640px){ .scene{grid-template-columns:1fr;gap:6px} .scene .sn,.scene h4,.scene p{grid-column:1;grid-row:auto} }
+  @media (max-width:640px){ .scene{grid-template-columns:minmax(0,1fr)} .scene-img{grid-row:auto;margin-bottom:14px} .scene .sn,.scene h4,.scene p{grid-column:1} }
 
   /* ---------- 명대사 ---------- */
   .quotes-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:0;border-top:1px solid var(--line)}
@@ -232,8 +230,8 @@
   <section class="hero">
     <figure class="poster-frame">
       <div class="poster-wrap">
-        <img class="poster" src="poster.jpg" width="994" height="1500"
-             alt="함박눈이 내리는 하얀 거리, 가로등 옆에서 손을 맞잡은 두 사람의 뒷모습을 담은 메인 포스터">
+        <img class="poster" src="images/poster.jpg" width="994" height="1500"
+             alt="흐린 겨울 하늘 아래 첫눈을 올려다보는 남자와 그의 어깨에 기대 눈을 감고 웃는 여자, 남자의 손에는 손편지가 들린 메인 포스터">
         <div class="poster-title" aria-hidden="true">
           <span>SHORT &amp; LONG</span>
           <b>짧고도 긴 1년</b>
@@ -305,12 +303,7 @@
         <article class="card reveal" style="--glow:rgba(168,138,85,.18)">
           <div class="portrait">
             <span class="role">남자 주인공</span>
-            <!-- 편지 아이콘 -->
-            <svg viewBox="0 0 120 90" fill="none" stroke="#a88a55" stroke-width="3" stroke-linejoin="round" aria-hidden="true">
-              <rect x="6" y="10" width="108" height="72" rx="6"/>
-              <path d="M6 16 L60 54 L114 16"/>
-              <path d="M60 70 c-5 -8 -16 -3 -11 5 l11 10 l11 -10 c5 -8 -6 -13 -11 -5z" fill="#6e1f2e" stroke="none"/>
-            </svg>
+            <img src="images/cast-he.jpg" alt="창가 자리에서 편지를 들고 웃는 남자 주인공" loading="lazy" width="800" height="1000">
           </div>
           <div class="body">
             <h3>나</h3>
@@ -326,14 +319,7 @@
         <article class="card reveal" style="--glow:rgba(143,163,191,.25)">
           <div class="portrait">
             <span class="role">여자 주인공</span>
-            <!-- 눈송이 아이콘 -->
-            <svg viewBox="0 0 100 100" fill="none" stroke="#8fa3bf" stroke-width="3.2" stroke-linecap="round" aria-hidden="true">
-              <g transform="translate(50 50)">
-                <g id="arm"><line x1="0" y1="0" x2="0" y2="-42"/><path d="M-10 -32 L0 -22 L10 -32"/><path d="M-8 -44 L0 -36 L8 -44"/></g>
-                <use href="#arm" transform="rotate(60)"/><use href="#arm" transform="rotate(120)"/>
-                <use href="#arm" transform="rotate(180)"/><use href="#arm" transform="rotate(240)"/><use href="#arm" transform="rotate(300)"/>
-              </g>
-            </svg>
+            <img src="images/cast-she.jpg" alt="눈 내리는 한옥 골목에서 하늘을 올려다보며 미소 짓는 여자 주인공" loading="lazy" width="800" height="1000">
           </div>
           <div class="body">
             <h3>그녀</h3>
@@ -349,12 +335,7 @@
         <article class="card reveal" style="--glow:rgba(168,138,85,.14)">
           <div class="portrait">
             <span class="role">특별 출연</span>
-            <!-- 뚝배기 아이콘 -->
-            <svg viewBox="0 0 120 100" fill="none" stroke="#a88a55" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M40 30 c-6 -8 6 -12 0 -22 M60 30 c-6 -8 6 -12 0 -22 M80 30 c-6 -8 6 -12 0 -22"/>
-              <path d="M10 44 H110 C108 74 88 90 60 90 C32 90 12 74 10 44 Z"/>
-              <path d="M4 44 H116"/>
-            </svg>
+            <img src="images/cast-staff.jpg" alt="동네 식당에서 주문 수첩을 들고 환하게 웃는 식당 직원" loading="lazy" width="800" height="1000">
           </div>
           <div class="body">
             <h3>동네 식당 직원</h3>
@@ -386,41 +367,49 @@
 
       <div class="timeline">
         <div class="scene reveal">
+          <img class="scene-img" src="images/s1.jpg" alt="아침 햇살 속 침대에서 휴대폰을 보며 미소 짓는 남자" loading="lazy" width="1200" height="800">
           <p class="sn">S#1 · 나의 방 / 아침</p>
           <h4>D-DAY ♥ 365일</h4>
           <p>하얀 겨울 햇살 속에서 울리는 1주년 알람. 구겨진 편지지들 사이, 단 한 장 반듯하게 접힌 일곱 번째 편지가 놓여 있다.</p>
         </div>
         <div class="scene flash reveal">
+          <img class="scene-img" src="images/s2.jpg" alt="1년 전 동네 식당, 메뉴판을 들고 수줍게 웃는 두 사람" loading="lazy" width="1200" height="800">
           <p class="sn">S#2 · 회상 / 1년 전, 작은 동네 식당</p>
           <h4>“그쪽이 드시는 거요.”</h4>
           <p>메뉴판으로 얼굴을 반쯤 가린 채 눈치만 보던 첫 만남. 동시에 터진 어색한 웃음이 인생에서 가장 중요한 장면이 될 줄, 그때는 몰랐다.</p>
         </div>
         <div class="scene reveal">
+          <img class="scene-img" src="images/s3.jpg" alt="저녁 식당 창가 자리에서 김치찌개와 제육볶음을 앞에 두고 웃는 두 사람" loading="lazy" width="1200" height="800">
           <p class="sn">S#3 · 같은 식당 / 저녁 (현재)</p>
           <h4>김치찌개 하나, 제육볶음 하나</h4>
           <p>같은 창가, 같은 자리. 이제는 고민 없이 동시에 주문하는 두 사람. “너 그때 메뉴판 거꾸로 들고 있었잖아.” “아니거든!”</p>
         </div>
         <div class="scene reveal">
+          <img class="scene-img" src="images/s4.jpg" alt="식사 후 남자가 손편지를 여자 쪽으로 건네는 장면" loading="lazy" width="1200" height="800">
           <p class="sn">S#4 · 식사 후</p>
           <h4>떨리는 손끝</h4>
           <p>주머니 속 편지를 만지작거리던 그가 마침내 편지를 테이블 위에 올려놓는다. “이거... 읽어 줄래?”</p>
         </div>
         <div class="scene flash reveal">
+          <img class="scene-img" src="images/s5.jpg" alt="벚꽃길에서 처음 손을 잡고 걷는 두 사람" loading="lazy" width="1200" height="800">
           <p class="sn">S#5 · 편지 (보이스오버)</p>
           <h4>짧고도 길었던 1년</h4>
           <p>편지를 읽는 그녀의 얼굴 위로 지난 사계절이 교차한다. 벚꽃 아래 처음 잡은 손, 여름밤의 다툼과 화해, 젖은 어깨, 그리고 죽 한 봉지.</p>
         </div>
         <div class="scene reveal">
+          <img class="scene-img" src="images/s6.jpg" alt="눈시울이 붉어진 여자가 테이블 위 편지 옆에서 남자의 손을 잡는 장면" loading="lazy" width="1200" height="800">
           <p class="sn">S#6 · 테이블</p>
           <h4>“화장 다 번졌잖아.”</h4>
           <p>한참을 말없이 고개 숙인 그녀가 그의 손을 꼭 잡는다. 붉어진 눈시울 앞에서 그는 웃으며 말한다. “예뻐. 지금도.”</p>
         </div>
         <div class="scene reveal">
+          <img class="scene-img" src="images/s7.jpg" alt="첫눈 내리는 밤 골목길을 바짝 붙어 걷는 두 사람" loading="lazy" width="1200" height="800">
           <p class="sn">S#7 · 골목길 / 밤</p>
           <h4>첫눈</h4>
           <p>코트 주머니 속에 함께 넣은 두 손. 가로등 불빛 아래 첫눈이 쏟아지고, 두 사람은 ‘평생’을 약속한다.</p>
         </div>
         <div class="scene reveal">
+          <img class="scene-img" src="images/s8.jpg" alt="눈 내리는 밤 책상에서 일기를 쓰는 남자와 메시지가 온 휴대폰" loading="lazy" width="1200" height="800">
           <p class="sn">S#8 · 나의 방 / 늦은 밤</p>
           <h4>내년 오늘의 일기</h4>
           <p>일기를 쓰는 그에게 도착한 메시지. “내년 오늘도 그 식당 가자. 그리고 편지 또 써 줘. 이번엔 두 장. ♥”</p>

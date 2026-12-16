@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>맥동 표류 · 해파리 생성 예술</title>
+    <meta name="claude:search" content="깊은 바다를 떠다니는 해파리 무리를 p5.js로 실시간 생성하는 알고리즘 아트입니다. 갓이 수축하고 펴지는 박자로 헤엄치고, 촉수는 해류를 따라 흐릅니다. 슬라이더로 몸 색조, 색 다양성, 채도, 발광, 바다 색조와 속도, 맥동, 해류, 촉수 길이, 잔상을 바꿀 수 있고 시드로 다른 바다를 탐색합니다. 생물발광, 제너러티브 아트, 파티클 시뮬레이션.">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/p5.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Lora:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        /* Anthropic Brand Colors */
+        :root {
+            --anthropic-dark: #141413;
+            --anthropic-light: #faf9f5;
+            --anthropic-mid-gray: #b0aea5;
+            --anthropic-light-gray: #e8e6dc;
+            --anthropic-orange: #d97757;
+            --anthropic-blue: #6a9bcc;
+            --anthropic-green: #788c5d;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, var(--anthropic-light) 0%, #f5f3ee 100%);
+            min-height: 100vh;
+            color: var(--anthropic-dark);
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 320px;
+            flex-shrink: 0;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(20, 20, 19, 0.1);
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .sidebar h1 {
+            font-family: 'Lora', serif;
+            font-size: 24px;
+            font-weight: 500;
+            color: var(--anthropic-dark);
+            margin-bottom: 8px;
+        }
+
+        .sidebar .subtitle {
+            color: var(--anthropic-mid-gray);
+            font-size: 14px;
+            margin-bottom: 32px;
+            line-height: 1.4;
+        }
+
+        /* Control Sections */
+        .control-section {
+            margin-bottom: 32px;
+        }
+
+        .control-section h3 {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--anthropic-dark);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .control-section h3::before {
+            content: '•';
+            color: var(--anthropic-orange);
+            font-weight: bold;
+        }
+
+        /* Seed Controls */
+        .seed-input {
+            width: 100%;
+            background: var(--anthropic-light);
+            padding: 12px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            margin-bottom: 12px;
+            border: 1px solid var(--anthropic-light-gray);
+            text-align: center;
+        }
+
+        .seed-input:focus {
+            outline: none;
+            border-color: var(--anthropic-orange);
+            box-shadow: 0 0 0 2px rgba(217, 119, 87, 0.1);
+            background: white;
+        }
+
+        .seed-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .regen-button {
+            margin-bottom: 0;
+        }
+
+        /* Parameter Controls */
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--anthropic-dark);
+            margin-bottom: 8px;
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .slider-container input[type="range"] {
+            flex: 1;
+            height: 4px;
+            background: var(--anthropic-light-gray);
+            border-radius: 2px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .slider-container input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            background: var(--anthropic-orange);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .slider-container input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+            background: #c86641;
+        }
+
+        .slider-container input[type="range"]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            background: var(--anthropic-orange);
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .value-display {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: var(--anthropic-mid-gray);
+            min-width: 60px;
+            text-align: right;
+        }
+
+        /* Color Pickers */
+        .color-group {
+            margin-bottom: 16px;
+        }
+
+        .color-group label {
+            display: block;
+            font-size: 12px;
+            color: var(--anthropic-mid-gray);
+            margin-bottom: 4px;
+        }
+
+        .color-picker-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .color-picker-container input[type="color"] {
+            width: 32px;
+            height: 32px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            background: none;
+            padding: 0;
+        }
+
+        .color-value {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: var(--anthropic-mid-gray);
+        }
+
+        /* Buttons */
+        .button {
+            background: var(--anthropic-orange);
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            width: 100%;
+        }
+
+        .button:hover {
+            background: #c86641;
+            transform: translateY(-1px);
+        }
+
+        .button:active {
+            transform: translateY(0);
+        }
+
+        .button.secondary {
+            background: var(--anthropic-blue);
+        }
+
+        .button.secondary:hover {
+            background: #5a8bb8;
+        }
+
+        .button.tertiary {
+            background: var(--anthropic-green);
+        }
+
+        .button.tertiary:hover {
+            background: #6b7b52;
+        }
+
+        .button-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .button-row .button {
+            flex: 1;
+        }
+
+        /* Canvas Area */
+        .canvas-area {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 0;
+        }
+
+        #canvas-container {
+            width: 100%;
+            max-width: 1000px;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(20, 20, 19, 0.1);
+            background: white;
+        }
+
+        #canvas-container canvas {
+            display: block;
+            width: 100% !important;
+            height: auto !important;
+        }
+
+        /* Loading State */
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            color: var(--anthropic-mid-gray);
+        }
+
+        /* Responsive - Stack on mobile */
+        @media (max-width: 600px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .canvas-area {
+                padding: 20px;
+            }
+        }
+
+        /* ── Additions for this artwork ── */
+        #canvas-container { background: #04070f; }
+        .slider-container input[type="range"].hue-track {
+            background: linear-gradient(to right,
+                hsl(0,75%,62%), hsl(60,75%,62%), hsl(120,75%,62%), hsl(180,75%,62%),
+                hsl(240,75%,62%), hsl(300,75%,62%), hsl(360,75%,62%));
+        }
+        .swatch {
+            width: 12px; height: 12px; border-radius: 50%;
+            flex-shrink: 0; box-shadow: 0 0 0 1px var(--anthropic-light-gray);
+        }
+        .hint {
+            font-size: 12px; color: var(--anthropic-mid-gray);
+            margin-top: 10px; line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Control Sidebar -->
+        <div class="sidebar">
+            <h1>맥동 표류</h1>
+            <div class="subtitle">Pulsed Drift — 오므리고 놓아주는 박자만으로 흐르는 해파리들. 해류는 컬 노이즈, 촉수는 버렛 사슬로 계산됩니다.</div>
+
+            <!-- Seed Section (ALWAYS KEEP THIS) -->
+            <div class="control-section">
+                <h3>시드</h3>
+                <input type="number" id="seed-input" class="seed-input" value="12345" onchange="updateSeed()">
+                <div class="seed-controls">
+                    <button class="button secondary" onclick="previousSeed()">← 이전</button>
+                    <button class="button secondary" onclick="nextSeed()">다음 →</button>
+                </div>
+                <button class="button tertiary regen-button" onclick="randomSeedAndUpdate()">↻ 무작위</button>
+            </div>
+
+            <!-- Parameters Section -->
+            <div class="control-section">
+                <h3>움직임</h3>
+
+                <div class="control-group">
+                    <label>속도</label>
+                    <div class="slider-container">
+                        <input type="range" id="speed" min="0.1" max="3" step="0.05" value="1" oninput="updateParam('speed', this.value)">
+                        <span class="value-display" id="speed-value">×1.00</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>해파리 수</label>
+                    <div class="slider-container">
+                        <input type="range" id="count" min="1" max="16" step="1" value="7" oninput="updateParam('count', this.value)">
+                        <span class="value-display" id="count-value">7</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>맥동 세기</label>
+                    <div class="slider-container">
+                        <input type="range" id="pulse" min="0" max="1.6" step="0.05" value="1" oninput="updateParam('pulse', this.value)">
+                        <span class="value-display" id="pulse-value">1.00</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>해류 세기</label>
+                    <div class="slider-container">
+                        <input type="range" id="current" min="0" max="2.5" step="0.05" value="1" oninput="updateParam('current', this.value)">
+                        <span class="value-display" id="current-value">1.00</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>촉수 길이</label>
+                    <div class="slider-container">
+                        <input type="range" id="tentacleLength" min="0.3" max="2.2" step="0.05" value="1" oninput="updateParam('tentacleLength', this.value)">
+                        <span class="value-display" id="tentacleLength-value">1.00</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>잔상</label>
+                    <div class="slider-container">
+                        <input type="range" id="trail" min="0" max="0.85" step="0.01" value="0.3" oninput="updateParam('trail', this.value)">
+                        <span class="value-display" id="trail-value">0.30</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Colors Section (sliders, as requested) -->
+            <div class="control-section">
+                <h3>색</h3>
+
+                <div class="control-group">
+                    <label>몸 색조</label>
+                    <div class="slider-container">
+                        <input type="range" class="hue-track" id="hue" min="0" max="360" step="1" value="196" oninput="updateParam('hue', this.value)">
+                        <span class="swatch" id="hue-swatch"></span>
+                        <span class="value-display" id="hue-value">196°</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>색 다양성</label>
+                    <div class="slider-container">
+                        <input type="range" id="hueSpread" min="0" max="180" step="1" value="130" oninput="updateParam('hueSpread', this.value)">
+                        <span class="value-display" id="hueSpread-value">130°</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>채도</label>
+                    <div class="slider-container">
+                        <input type="range" id="saturation" min="0" max="100" step="1" value="75" oninput="updateParam('saturation', this.value)">
+                        <span class="value-display" id="saturation-value">75%</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>발광</label>
+                    <div class="slider-container">
+                        <input type="range" id="glow" min="0.3" max="2" step="0.05" value="1" oninput="updateParam('glow', this.value)">
+                        <span class="value-display" id="glow-value">1.00</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>바다 색조</label>
+                    <div class="slider-container">
+                        <input type="range" class="hue-track" id="seaHue" min="0" max="360" step="1" value="222" oninput="updateParam('seaHue', this.value)">
+                        <span class="swatch" id="seaHue-swatch"></span>
+                        <span class="value-display" id="seaHue-value">222°</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions Section (ALWAYS KEEP THIS) -->
+            <div class="control-section">
+                <h3>동작</h3>
+                <div class="button-row">
+                    <button class="button" onclick="regenerate()">재생성</button>
+                    <button class="button" onclick="resetParameters()">초기화</button>
+                </div>
+                <div class="button-row" style="margin-top:8px">
+                    <button class="button secondary" onclick="downloadPNG()">PNG 저장</button>
+                    <button class="button tertiary" id="pause-btn" onclick="togglePause()">일시정지</button>
+                </div>
+                <div class="hint">스페이스바로도 멈추고 다시 흐르게 할 수 있어요.</div>
+            </div>
+        </div>
+
+        <!-- Main Canvas Area -->
+        <div class="canvas-area">
+            <div id="canvas-container">
+                <div class="loading">바다를 채우는 중…</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ═══════════════════════════════════════════════════════════════════════
+        // PARAMETERS
+        // ═══════════════════════════════════════════════════════════════════════
+
+        let params = {
+            seed: 12345,
+            speed: 1.0,          // time multiplier
+            count: 7,            // number of medusae
+            pulse: 1.0,          // bell contraction depth (and thrust)
+            current: 1.0,        // curl-noise ocean current strength
+            tentacleLength: 1.0,
+            trail: 0.3,          // persistence of previous frames
+            hue: 196,            // base body hue
+            hueSpread: 130,      // seeded per-individual hue deviation
+            saturation: 75,
+            glow: 1.0,           // bioluminescence intensity
+            seaHue: 222          // deep-water hue
+        };
+        let defaultParams = {...params};
+
+        // ═══════════════════════════════════════════════════════════════════════
+        // CORE STATE
+        // ═══════════════════════════════════════════════════════════════════════
+
+        const W = 1200, H = 1200;
+        const TAU = Math.PI * 2, HP = Math.PI / 2;
+        const GRID = 50;                 // flow-field cell size (px)
+        let ctx, bgLayer;
+        let jellies = [], snow = [], rays = [];
+        let T = 0, paused = false, layoutOffset = 0;
+        let gCols, gRows, flowGrid;
+        let FX = 0, FY = 0;              // sampleFlow() output
+        let BX = 0, BY = 0, BZ = 0;      // dome() output
+
+        // Small deterministic PRNG so each medusa is fixed by (seed, index),
+        // independent of how many others exist.
+        function mulberry32(a) {
+            return function () {
+                a |= 0; a = a + 0x6D2B79F5 | 0;
+                let t = Math.imul(a ^ a >>> 15, 1 | a);
+                t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+                return ((t ^ t >>> 14) >>> 0) / 4294967296;
+            };
+        }
+
+        const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+        function hsla(h, s, l, a) {
+            return 'hsla(' + h.toFixed(1) + ',' + s.toFixed(1) + '%,' + l.toFixed(1) + '%,' + clamp01(a).toFixed(3) + ')';
+        }
+
+        // Asymmetric pulse: quick contraction (30% of cycle), long relaxation.
+        function contraction(ph) {
+            const a = 0.3;
+            if (ph < a) return 0.5 - 0.5 * Math.cos(Math.PI * ph / a);
+            const v = (ph - a) / (1 - a);
+            return 0.5 + 0.5 * Math.cos(Math.PI * Math.pow(v, 0.75));
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════
+        // SETUP / LOOP
+        // ═══════════════════════════════════════════════════════════════════════
+
+        function setup() {
+            const c = createCanvas(W, H);
+            c.parent('canvas-container');
+            pixelDensity(1);
+            ctx = drawingContext;
+            noiseDetail(3, 0.5);
+            bgLayer = createGraphics(W, H);
+            bgLayer.pixelDensity(1);
+            gCols = Math.ceil(W / GRID) + 3;
+            gRows = Math.ceil(H / GRID) + 3;
+            flowGrid = new Float32Array(gCols * gRows * 2);
+            initializeSystem();
+            updateSwatches();
+            document.querySelector('.loading').style.display = 'none';
+        }
+
+        function initializeSystem() {
+            randomSeed(params.seed);
+            noiseSeed(params.seed);
+            T = 0;
+            layoutOffset = mulberry32(params.seed * 7919 + 1)();
+
+            jellies = [];
+            for (let i = 0; i < Math.round(params.count); i++) jellies.push(new Jelly(i));
+
+            snow = [];
+            for (let i = 0; i < 240; i++) {
+                snow.push({ x: random(W), y: random(H), z: random(0.15, 1), tw: random(TAU) });
+            }
+            rays = [];
+            for (let i = 0; i < 5; i++) {
+                rays.push({ x: random(0.0, 1.1) * W, w: random(50, 150), spread: random(1.8, 3.2),
+                            lean: random(-0.28, 0.12), ph: random(1000) });
+            }
+            buildBackground();
+
+            // Let tentacles settle into the current before the first frame.
+            for (let k = 0; k < 90; k++) step(1 / 60);
+            ctx.globalAlpha = 1;
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.drawImage(bgLayer.elt, 0, 0, W, H);
+        }
+
+        function draw() {
+            if (!paused) step(params.speed / 60);
+            render();
+        }
+
+        function step(dt) {
+            T += dt;
+            computeFlow();
+            for (const j of jellies) j.update(dt);
+            for (const s of snow) {
+                sampleFlow(s.x, s.y);
+                s.x += FX * 0.45 * s.z * dt;
+                s.y += (7 + 12 * s.z + FY * 0.45 * s.z) * dt;
+                if (s.y > H + 4) { s.y -= H + 8; }
+                if (s.y < -4) { s.y += H + 8; }
+                if (s.x > W + 4) { s.x -= W + 8; }
+                if (s.x < -4) { s.x += W + 8; }
+            }
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════
+        // WATER: curl of a slowly evolving noise potential, on a coarse grid
+        // ═══════════════════════════════════════════════════════════════════════
+
+        function computeFlow() {
+            const s = 0.0016, ep = 0.01, tz = T * 0.04;
+            const amp = params.current * 24;
+            let idx = 0;
+            for (let gy = 0; gy < gRows; gy++) {
+                const ny = (gy - 1) * GRID * s;
+                for (let gx = 0; gx < gCols; gx++) {
+                    const nx = (gx - 1) * GRID * s;
+                    const dpdy = (noise(nx, ny + ep, tz) - noise(nx, ny - ep, tz)) / (2 * ep);
+                    const dpdx = (noise(nx + ep, ny, tz) - noise(nx - ep, ny, tz)) / (2 * ep);
+                    flowGrid[idx++] = dpdy * amp;
+                    flowGrid[idx++] = -dpdx * amp;
+                }
+            }
+        }
+
+        function sampleFlow(x, y) {
+            let gx = x / GRID + 1, gy = y / GRID + 1;
+            gx = gx < 0 ? 0 : gx > gCols - 1.001 ? gCols - 1.001 : gx;
+            gy = gy < 0 ? 0 : gy > gRows - 1.001 ? gRows - 1.001 : gy;
+            const ix = gx | 0, iy = gy | 0, fx = gx - ix, fy = gy - iy;
+            const i00 = (iy * gCols + ix) * 2, i10 = i00 + 2, i01 = i00 + gCols * 2, i11 = i01 + 2;
+            const g = flowGrid;
+            const ax = g[i00] + (g[i10] - g[i00]) * fx, bx = g[i01] + (g[i11] - g[i01]) * fx;
+            const ay = g[i00 + 1] + (g[i10 + 1] - g[i00 + 1]) * fx, by = g[i01 + 1] + (g[i11 + 1] - g[i01 + 1]) * fx;
+            FX = ax + (bx - ax) * fy;
+            FY = ay + (by - ay) * fy;
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════
+        // MEDUSA
+        // ═══════════════════════════════════════════════════════════════════════
+
+        class Jelly {
+            constructor(i) {
+                const r = mulberry32(params.seed * 1000003 + i * 7919 + 17);
+                this.i = i;
+                this.z = 0.25 + 0.75 * Math.pow(r(), 0.8);          // depth: 1 = nearest
+                const zs = 0.42 + 0.68 * this.z;
+                this.R = (38 + r() * 46) * zs * 1.25;               // bell radius
+                this.x = ((i * 0.6180339 + layoutOffset) % 1) * W * 0.84 + W * 0.08;
+                this.y = H * (0.18 + 0.78 * r());
+                this.vx = 0; this.vy = 0;
+                this.heading = -HP + (r() - 0.5) * 1.2;
+                this.freq = 0.45 + 0.4 * r() + (1 - this.R / 115) * 0.25;   // bigger → slower
+                this.phase = r();
+                this.cPrev = contraction(this.phase);
+                this.c = this.cPrev;
+                this.cP = this.c * params.pulse;
+                this.e = 0.10 + 0.16 * r();                         // view tilt (rim ellipse flatness)
+                this.rot = r() * TAU;
+                this.spin = (r() - 0.5) * 0.12;
+                this.hueOff = r() - 0.5;
+                this.gShift = 25 + r() * 35;                        // gonad hue offset
+                this.hr = 0.5 + 0.38 * r();                         // height / radius
+                this.domeK = 0.7 + 0.6 * r();                       // dome profile exponent
+                this.noff = r() * 1000;
+                // Tetramerous body plan: every count is a multiple of four.
+                this.canals = 4 * (2 + Math.floor(r() * 3));
+                const nT = 4 * (3 + Math.floor(r() * 6));
+                this.w = this.R * (1 - 0.2 * this.cP);
+                this.h = this.R * this.hr * (1 + 0.2 * this.cP);
+
+                this.strands = [];
+                const tRot = r() * TAU / nT;
+                for (let k = 0; k < nT; k++) {
+                    this.strands.push(this.makeStrand(false, TAU * (k + 0.5) / nT + tRot, 2.2 + r() * 1.4, 16, r));
+                }
+                for (let k = 0; k < 4; k++) {
+                    this.strands.push(this.makeStrand(true, Math.PI / 4 + k * HP, 1.0 + r() * 0.5, 11, r));
+                }
+                this.minX = this.maxX = this.x; this.minY = this.maxY = this.y;
+            }
+
+            makeStrand(oral, phi, len, M, r) {
+                const s = { oral, phi, len, M, z: 0, ph: r() * TAU, thick: r(),
+                            x: new Float32Array(M), y: new Float32Array(M),
+                            px: new Float32Array(M), py: new Float32Array(M) };
+                this.anchor(s);
+                const hx = Math.cos(this.heading), hy = Math.sin(this.heading);
+                const rest = this.R * params.tentacleLength * len / (M - 1);
+                for (let j = 0; j < M; j++) {
+                    s.x[j] = s.px[j] = s.ax - hx * rest * j;
+                    s.y[j] = s.py[j] = s.ay - hy * rest * j;
+                }
+                return s;
+            }
+
+            // Point on the 3D bell surface: u 0 = apex, 1 = margin; phi = azimuth.
+            dome(u, phi, w, h) {
+                const pinch = 1 - 0.13 * this.cP * u * u * u * u;   // margin closes on contraction
+                const rr = w * Math.sin(u * HP) * pinch;
+                const cu = Math.max(0, Math.cos(u * HP));
+                BX = rr * Math.cos(phi);
+                BY = -h * Math.pow(cu, this.domeK) + this.e * rr * Math.sin(phi);
+                BZ = Math.sin(phi);
+            }
+
+            anchor(s) {
+                const A = this.heading + HP, ca = Math.cos(A), sa = Math.sin(A);
+                let lx, ly;
+                if (s.oral) {
+                    const rr = this.w * 0.12;
+                    lx = rr * Math.cos(s.phi);
+                    ly = -this.h * 0.22 + this.e * rr * Math.sin(s.phi);
+                    s.z = Math.sin(s.phi);
+                } else {
+                    this.dome(1, s.phi + this.rot, this.w * 0.97, this.h);
+                    lx = BX; ly = BY; s.z = BZ;
+                }
+                s.ax = this.x + lx * ca - ly * sa;
+                s.ay = this.y + lx * sa + ly * ca;
+            }
+
+            update(dt) {
+                const P = params.pulse;
+                this.phase += this.freq * dt;
+                if (this.phase >= 1) this.phase -= 1;
+                const c = contraction(this.phase);
+                const dc = c - this.cPrev;
+                this.cPrev = c; this.c = c; this.cP = c * P;
+                this.w = this.R * (1 - 0.2 * this.cP);
+                this.h = this.R * this.hr * (1 + 0.2 * this.cP);
+
+                // Wandering, mostly upward intent.
+                const target = -HP + (noise(this.noff, T * 0.035) - 0.5) * 2.8;
+                let d = target - this.heading;
+                d = Math.atan2(Math.sin(d), Math.cos(d));
+                this.heading += d * Math.min(1, 0.35 * dt);
+                const hx = Math.cos(this.heading), hy = Math.sin(this.heading);
+
+                // Thrust only while contracting, plus a faint second push early in
+                // relaxation (the recaptured stopping vortex).
+                let imp = 0;
+                if (dc > 0) imp = dc * 1.5;
+                else if (this.phase > 0.3 && this.phase < 0.46) imp = -dc * 0.4;
+                const thrust = imp * this.R * P;
+                this.vx += hx * thrust; this.vy += hy * thrust;
+                const drag = Math.exp(-1.4 * dt);
+                this.vx *= drag; this.vy *= drag;
+
+                sampleFlow(this.x, this.y);
+                this.x += (this.vx + FX) * dt;
+                this.y += (this.vy + FY) * dt;
+                this.rot += this.spin * dt;
+
+                this.updateStrands(dt);
+                this.wrap();
+            }
+
+            updateStrands(dt) {
+                const A = this.heading + HP, ca = Math.cos(A), sa = Math.sin(A);
+                const f = dt * 60;
+                const dragK = 1 - Math.pow(0.94, f);       // relaxation toward water velocity
+                const sink = 30 * dt * dt;
+                const wAmp = 0.018 * f * f;
+                const ext = this.R * 1.1;
+                let minX = this.x - ext, maxX = this.x + ext, minY = this.y - ext, maxY = this.y + ext;
+
+                for (const s of this.strands) {
+                    this.anchor(s);
+                    const M = s.M, xs = s.x, ys = s.y, pxs = s.px, pys = s.py;
+                    xs[0] = pxs[0] = s.ax; ys[0] = pys[0] = s.ay;
+                    const rest = this.R * params.tentacleLength * s.len / (M - 1);
+                    const wf = s.oral ? 0.5 : 1;
+
+                    for (let j = 1; j < M; j++) {
+                        let vx = xs[j] - pxs[j], vy = ys[j] - pys[j];
+                        sampleFlow(xs[j], ys[j]);
+                        vx += (FX * dt - vx) * dragK;
+                        vy += (FY * dt - vy) * dragK;
+                        const wv = Math.sin(j * 0.5 - T * 2.4 + s.ph) * wAmp * wf * (j / M);
+                        pxs[j] = xs[j]; pys[j] = ys[j];
+                        xs[j] += vx + ca * wv;
+                        ys[j] += vy + sa * wv + sink;
+                    }
+                    // Inextensible chain: follow-the-leader length constraint.
+                    for (let j = 1; j < M; j++) {
+                        const dx = xs[j] - xs[j - 1], dy = ys[j] - ys[j - 1];
+                        const k = rest / (Math.sqrt(dx * dx + dy * dy) || 1e-6);
+                        xs[j] = xs[j - 1] + dx * k;
+                        ys[j] = ys[j - 1] + dy * k;
+                        if (xs[j] < minX) minX = xs[j]; else if (xs[j] > maxX) maxX = xs[j];
+                        if (ys[j] < minY) minY = ys[j]; else if (ys[j] > maxY) maxY = ys[j];
+                    }
+                }
+                this.minX = minX; this.maxX = maxX; this.minY = minY; this.maxY = maxY;
+            }
+
+            // When the whole creature has left the frame, re-enter from the far side.
+            wrap() {
+                const m = 30;
+                let dx = 0, dy = 0;
+                if (this.maxY < -m) dy = H + m - this.minY;
+                else if (this.minY > H + m) dy = -m - this.maxY;
+                if (this.maxX < -m) dx = W + m - this.minX;
+                else if (this.minX > W + m) dx = -m - this.maxX;
+                if (dx || dy) this.shift(dx, dy);
+            }
+
+            shift(dx, dy) {
+                this.x += dx; this.y += dy;
+                this.minX += dx; this.maxX += dx; this.minY += dy; this.maxY += dy;
+                for (const s of this.strands) {
+                    for (let j = 0; j < s.M; j++) {
+                        s.x[j] += dx; s.px[j] += dx; s.y[j] += dy; s.py[j] += dy;
+                    }
+                }
+            }
+
+            enterFromBelow() {
+                this.heading = -HP + (this.heading + HP) * 0.3;
+                this.shift(0, H + 12 + this.h - this.y);
+            }
+
+            // ── rendering ─────────────────────────────────────────────────────
+            draw(B) {
+                const hue = ((params.hue + this.hueOff * params.hueSpread + Math.sin(T * 0.07 + this.i) * 6) % 360 + 360) % 360;
+                const sat = params.saturation;
+                const lum = 1.15 * (0.3 + 0.7 * this.z) * (0.82 + 0.36 * this.c * Math.min(1, params.pulse)) * params.glow * B;
+
+                for (const s of this.strands) {
+                    if (s.oral) this.drawOralArm(s, hue, sat, lum);
+                    else this.drawTentacle(s, hue, sat, lum);
+                }
+
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.heading + HP);
+                this.drawBell(hue, sat, lum);
+                ctx.restore();
+            }
+
+            drawTentacle(s, hue, sat, lum) {
+                const xs = s.x, ys = s.y, M = s.M;
+                const depthA = 0.55 + 0.45 * s.z;
+                const baseA = 0.5 * lum * depthA;
+                const lw = Math.max(0.6, this.R * 0.017) * (0.75 + 0.5 * s.thick);
+                const chunks = [[1, 5], [6, 10], [11, M - 2]];
+                const fall = [1, 0.62, 0.32];
+                ctx.lineCap = 'round';
+                for (let k = 0; k < 3; k++) {
+                    const a = chunks[k][0], b = chunks[k][1];
+                    ctx.beginPath();
+                    if (a === 1) {
+                        ctx.moveTo(xs[0], ys[0]);
+                        ctx.lineTo((xs[0] + xs[1]) / 2, (ys[0] + ys[1]) / 2);
+                    } else {
+                        ctx.moveTo((xs[a - 1] + xs[a]) / 2, (ys[a - 1] + ys[a]) / 2);
+                    }
+                    for (let i = a; i <= b; i++) {
+                        ctx.quadraticCurveTo(xs[i], ys[i], (xs[i] + xs[i + 1]) / 2, (ys[i] + ys[i + 1]) / 2);
+                    }
+                    if (k === 2) ctx.lineTo(xs[M - 1], ys[M - 1]);
+                    ctx.strokeStyle = hsla(hue, sat, 72, baseA * fall[k]);
+                    ctx.lineWidth = lw * (1 - k * 0.28);
+                    ctx.stroke();
+                }
+            }
+
+            drawOralArm(s, hue, sat, lum) {
+                const xs = s.x, ys = s.y, M = s.M;
+                const depthA = 0.55 + 0.45 * s.z;
+                const L = [], Rt = [];
+                for (let j = 0; j < M; j++) {
+                    const j0 = Math.max(0, j - 1), j1 = Math.min(M - 1, j + 1);
+                    let tx = xs[j1] - xs[j0], ty = ys[j1] - ys[j0];
+                    const tl = Math.sqrt(tx * tx + ty * ty) || 1;
+                    tx /= tl; ty /= tl;
+                    const u = j / (M - 1);
+                    const wj = this.R * 0.1 * Math.pow(1 - u, 0.6) *
+                               (0.55 + 0.45 * Math.sin(j * 1.9 + T * 2.4 + s.ph)) + 0.4;
+                    L.push(xs[j] - ty * wj, ys[j] + tx * wj);
+                    Rt.push(xs[j] + ty * wj, ys[j] - tx * wj);
+                }
+                ctx.beginPath();
+                ctx.moveTo(L[0], L[1]);
+                for (let j = 1; j < M; j++) ctx.lineTo(L[j * 2], L[j * 2 + 1]);
+                for (let j = M - 1; j >= 0; j--) ctx.lineTo(Rt[j * 2], Rt[j * 2 + 1]);
+                ctx.closePath();
+                const h2 = hue + this.gShift * 0.5;
+                ctx.fillStyle = hsla(h2, sat, 64, 0.17 * lum * depthA);
+                ctx.fill();
+                ctx.strokeStyle = hsla(h2, sat, 80, 0.22 * lum * depthA);
+                ctx.lineWidth = 0.8;
+                ctx.stroke();
+            }
+
+            silhouette(w, h) {
+                const N = 20;
+                ctx.beginPath();
+                for (let k = N; k >= 0; k--) { this.dome(k / N, 0, w, h); k === N ? ctx.moveTo(BX, BY) : ctx.lineTo(BX, BY); }
+                for (let k = 1; k <= N; k++) { this.dome(k / N, Math.PI, w, h); ctx.lineTo(BX, BY); }
+                for (let k = 1; k < N; k++) { this.dome(1, Math.PI - Math.PI * k / N, w, h); ctx.lineTo(BX, BY); }
+                ctx.closePath();
+            }
+
+            drawBell(hue, sat, lum) {
+                const w = this.w, h = this.h, R = this.R;
+
+                // Halo of bioluminescence.
+                const cy = -h * 0.45, gr = R * 2.3;
+                let g = ctx.createRadialGradient(0, cy, 0, 0, cy, gr);
+                g.addColorStop(0, hsla(hue, sat, 60, 0.13 * lum));
+                g.addColorStop(0.4, hsla(hue, sat, 50, 0.045 * lum));
+                g.addColorStop(1, hsla(hue, sat, 45, 0));
+                ctx.fillStyle = g;
+                ctx.fillRect(-gr, cy - gr, gr * 2, gr * 2);
+
+                // Translucent bell: brighter toward the edge, where the line of
+                // sight passes through the most tissue.
+                this.silhouette(w, h);
+                const gcy = -h * 0.35;
+                g = ctx.createRadialGradient(0, gcy, 0, 0, gcy, Math.sqrt(w * w + h * h * 0.42));
+                g.addColorStop(0, hsla(hue, sat, 72, 0.09 * lum));
+                g.addColorStop(0.55, hsla(hue, sat, 62, 0.13 * lum));
+                g.addColorStop(0.85, hsla(hue, sat, 70, 0.24 * lum));
+                g.addColorStop(1, hsla(hue, sat, 80, 0.4 * lum));
+                ctx.fillStyle = g;
+                ctx.fill();
+                ctx.strokeStyle = hsla(hue, sat * 0.8, 84, 0.5 * lum);
+                ctx.lineWidth = Math.max(1, R * 0.013);
+                ctx.stroke();
+
+                // Subumbrella: an inner, dimmer dome.
+                this.silhouette(w * 0.8, h * 0.72);
+                ctx.fillStyle = hsla(hue, sat, 60, 0.07 * lum);
+                ctx.fill();
+
+                // Radial canals, projected on the dome; front ones brighter.
+                ctx.lineWidth = Math.max(0.6, R * 0.011);
+                for (let k = 0; k < this.canals; k++) {
+                    const phi = this.rot + TAU * k / this.canals;
+                    const front = 0.5 + 0.5 * Math.sin(phi);
+                    ctx.beginPath();
+                    for (let q = 0; q <= 9; q++) {
+                        this.dome(0.08 + 0.92 * q / 9, phi, w * 0.98, h * 0.98);
+                        q === 0 ? ctx.moveTo(BX, BY) : ctx.lineTo(BX, BY);
+                    }
+                    ctx.strokeStyle = hsla(hue, sat, 80, 0.24 * lum * (0.3 + 0.7 * front));
+                    ctx.stroke();
+                }
+
+                // Four horseshoe gonads seen through the bell.
+                ctx.lineWidth = Math.max(1, R * 0.045);
+                ctx.lineCap = 'round';
+                const gh = hue + this.gShift, gs = Math.min(100, sat + 10);
+                for (let k = 0; k < 4; k++) {
+                    const pk = this.rot + Math.PI / 4 + k * HP;
+                    const front = 0.5 + 0.5 * Math.sin(pk);
+                    ctx.beginPath();
+                    for (let q = 0; q <= 14; q++) {
+                        const psi = Math.PI * (0.25 + 1.5 * q / 14);
+                        this.dome(0.4 + 0.13 * Math.cos(psi), pk + 0.42 * Math.sin(psi), w * 0.96, h * 0.96);
+                        q === 0 ? ctx.moveTo(BX, BY) : ctx.lineTo(BX, BY);
+                    }
+                    ctx.strokeStyle = hsla(gh, gs, 70, 0.4 * lum * (0.3 + 0.7 * front));
+                    ctx.stroke();
+                }
+
+                // Margin: front half brighter than back.
+                const pinch = 1 - 0.13 * this.cP;
+                const rw = w * pinch;
+                ctx.lineWidth = Math.max(0.8, R * 0.014);
+                ctx.beginPath(); ctx.ellipse(0, 0, rw, this.e * rw, 0, Math.PI, TAU);
+                ctx.strokeStyle = hsla(hue, sat, 82, 0.22 * lum); ctx.stroke();
+                ctx.beginPath(); ctx.ellipse(0, 0, rw, this.e * rw, 0, 0, Math.PI);
+                ctx.strokeStyle = hsla(hue, sat, 86, 0.5 * lum); ctx.stroke();
+
+                // Eight sense organs on the margin.
+                const rd = Math.max(1.1, R * 0.022);
+                for (let k = 0; k < 8; k++) {
+                    const phi = this.rot + Math.PI / 8 + TAU * k / 8;
+                    this.dome(1, phi, w, h);
+                    ctx.fillStyle = hsla(hue, sat * 0.5, 92, 0.8 * lum * (0.35 + 0.65 * (0.5 + 0.5 * BZ)));
+                    ctx.beginPath(); ctx.arc(BX, BY, rd, 0, TAU); ctx.fill();
+                }
+            }
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════
+        // ENVIRONMENT RENDERING
+        // ═══════════════════════════════════════════════════════════════════════
+
+        function buildBackground() {
+            const g = bgLayer.drawingContext;
+            const h = params.seaHue;
+            const lin = g.createLinearGradient(0, 0, 0, H);
+            lin.addColorStop(0, 'hsl(' + (h - 8) + ',62%,15%)');
+            lin.addColorStop(0.45, 'hsl(' + h + ',70%,7%)');
+            lin.addColorStop(1, 'hsl(' + (h + 12) + ',80%,2.5%)');
+            g.globalCompositeOperation = 'source-over';
+            g.fillStyle = lin;
+            g.fillRect(0, 0, W, H);
+            const v = g.createRadialGradient(W / 2, H * 0.4, W * 0.2, W / 2, H * 0.45, W * 0.85);
+            v.addColorStop(0, 'rgba(0,0,0,0)');
+            v.addColorStop(1, 'rgba(0,0,0,0.55)');
+            g.fillStyle = v;
+            g.fillRect(0, 0, W, H);
+            // Fine grain hides banding in the dark gradient.
+            const img = g.getImageData(0, 0, W, H), d = img.data, rnd = mulberry32(99);
+            for (let i = 0; i < d.length; i += 4) {
+                const n = (rnd() - 0.5) * 4;
+                d[i] += n; d[i + 1] += n; d[i + 2] += n;
+            }
+            g.putImageData(img, 0, 0);
+        }
+
+        function drawRays(B) {
+            const h = params.seaHue - 25, bot = H * 0.85;
+            for (const r of rays) {
+                const sway = (noise(r.ph, T * 0.06) - 0.5) * 160;
+                const x0 = r.x + sway * 0.3, x1 = r.x + sway + r.lean * H;
+                const flick = 0.55 + 0.45 * noise(r.ph + 50, T * 0.15);
+                const a = 0.02 * flick * B;
+                const g = ctx.createLinearGradient(0, 0, 0, bot);
+                g.addColorStop(0, hsla(h, 70, 72, a));
+                g.addColorStop(1, hsla(h, 70, 72, 0));
+                ctx.fillStyle = g;
+                for (const k of [1, 0.66, 0.33]) {           // nested quads → soft edges
+                    const w0 = r.w * k / 2, w1 = r.w * r.spread * k / 2;
+                    ctx.beginPath();
+                    ctx.moveTo(x0 - w0, 0); ctx.lineTo(x0 + w0, 0);
+                    ctx.lineTo(x1 + w1, bot); ctx.lineTo(x1 - w1, bot);
+                    ctx.closePath(); ctx.fill();
+                }
+            }
+        }
+
+        function drawSnow(B) {
+            ctx.fillStyle = hsla(params.seaHue - 30, 40, 86, 1);
+            for (const s of snow) {
+                ctx.globalAlpha = clamp01((0.1 + 0.38 * s.z) * (0.6 + 0.4 * Math.sin(T * 1.3 + s.tw)) * B);
+                const sz = 0.6 + 1.7 * s.z;
+                ctx.fillRect(s.x, s.y, sz, sz);
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        function render() {
+            const fade = 1 - params.trail;
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.globalAlpha = fade;
+            ctx.drawImage(bgLayer.elt, 0, 0, W, H);
+            ctx.globalAlpha = 1;
+            // Light in the deep adds; it never covers.
+            ctx.globalCompositeOperation = 'lighter';
+            const B = Math.pow(fade, 0.85);                    // keep brightness steady under trails
+            drawRays(B);
+            drawSnow(B);
+            for (const j of jellies) j.draw(B);
+            ctx.globalCompositeOperation = 'source-over';
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════
+        // UI CONTROL HANDLERS
+        // ═══════════════════════════════════════════════════════════════════════
+
+        function fmt(name, v) {
+            if (name === 'count') return String(Math.round(v));
+            if (name === 'hue' || name === 'seaHue' || name === 'hueSpread') return Math.round(v) + '°';
+            if (name === 'saturation') return Math.round(v) + '%';
+            if (name === 'speed') return '×' + v.toFixed(2);
+            return v.toFixed(2);
+        }
+
+        function updateSwatches() {
+            document.getElementById('hue-swatch').style.background = 'hsl(' + params.hue + ',' + params.saturation + '%,62%)';
+            document.getElementById('seaHue-swatch').style.background = 'hsl(' + params.seaHue + ',70%,18%)';
+        }
+
+        function syncCount() {
+            const n = Math.round(params.count);
+            while (jellies.length > n) jellies.pop();
+            while (jellies.length < n) {
+                const j = new Jelly(jellies.length);
+                j.enterFromBelow();
+                jellies.push(j);
+            }
+        }
+
+        function updateParam(paramName, value) {
+            const v = parseFloat(value);
+            params[paramName] = v;
+            document.getElementById(paramName + '-value').textContent = fmt(paramName, v);
+            if (paramName === 'count') syncCount();
+            if (paramName === 'seaHue') buildBackground();
+            if (paramName === 'hue' || paramName === 'saturation' || paramName === 'seaHue') updateSwatches();
+        }
+
+        function regenerate() { initializeSystem(); }
+
+        function downloadPNG() { saveCanvas('pulsed-drift-' + params.seed, 'png'); }
+
+        function togglePause() {
+            paused = !paused;
+            document.getElementById('pause-btn').textContent = paused ? '다시 흐르기' : '일시정지';
+        }
+
+        function keyPressed() {
+            const tag = document.activeElement && document.activeElement.tagName;
+            if (key === ' ' && tag !== 'INPUT') { togglePause(); return false; }
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════
+        // SEED CONTROL FUNCTIONS - ALWAYS KEEP THESE
+        // ═══════════════════════════════════════════════════════════════════════
+
+        function updateSeedDisplay() {
+            document.getElementById('seed-input').value = params.seed;
+        }
+
+        function updateSeed() {
+            let input = document.getElementById('seed-input');
+            let newSeed = parseInt(input.value);
+            if (newSeed && newSeed > 0) {
+                params.seed = newSeed;
+                initializeSystem();
+            } else {
+                updateSeedDisplay();
+            }
+        }
+
+        function previousSeed() {
+            params.seed = Math.max(1, params.seed - 1);
+            updateSeedDisplay();
+            initializeSystem();
+        }
+
+        function nextSeed() {
+            params.seed = params.seed + 1;
+            updateSeedDisplay();
+            initializeSystem();
+        }
+
+        function randomSeedAndUpdate() {
+            params.seed = Math.floor(Math.random() * 999999) + 1;
+            updateSeedDisplay();
+            initializeSystem();
+        }
+
+        function resetParameters() {
+            params = {...defaultParams};
+            for (const k of Object.keys(params)) {
+                const el = document.getElementById(k);
+                if (!el || k === 'seed') continue;
+                el.value = params[k];
+                document.getElementById(k + '-value').textContent = fmt(k, params[k]);
+            }
+            updateSwatches();
+            updateSeedDisplay();
+            initializeSystem();
+        }
+
+        window.addEventListener('load', function () {
+            updateSeedDisplay();
+        });
+    </script>
+</body>
+</html>

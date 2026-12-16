@@ -1,0 +1,28 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "weather-app",
+      "url": "http://localhost:8000",
+      "port": 8000
+    },
+    {
+      "name": "clay-3d-app",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /private/tmp/claude-501/s/990244113570/scratchpad/clay && exec python3 -m http.server 8011"
+      ],
+      "port": 8011
+    },
+    {
+      "name": "clay-3d-server",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /Users/jb/Desktop/test/week-2/clay-3d-app && PORT=3011 exec $HOME/.local/node/bin/node server.js"
+      ],
+      "port": 3011
+    }
+  ]
+}

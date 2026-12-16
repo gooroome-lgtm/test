@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>클레이미 — 내 사진을 클레이 3D 캐릭터로</title>
+  <meta name="description" content="사진 한 장을 올리면 말랑한 클레이 3D 스타일 이미지로 바꿔주는 AI 앱 (Fal · FLUX Kontext)">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Pretendard', 'system-ui', 'sans-serif'] },
+          colors: {
+            dough: { 50: '#FFF8F2', 100: '#FFEFE2', 200: '#FFDCC2', 300: '#FFC49C', 400: '#FFA26B', 500: '#F98545', 600: '#E0662A', 700: '#B84E1F' },
+            mint: { 100: '#DDF5EC', 400: '#5CC9A1', 600: '#2E9C76' },
+            berry: { 100: '#FFE1EA', 400: '#FF7FA3', 600: '#E0457A' },
+            cocoa: { 700: '#5A3A2E', 800: '#3F2820', 900: '#2A1A14' },
+          },
+        },
+      },
+    };
+  </script>
+  <!-- ⚠️ 모든 CDN 버전 고정. Babel 은 반드시 7.x -->
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone@7.25.9/babel.min.js"></script>
+  <style>
+    /* 클레이(점토) 느낌의 입체 그림자 — Tailwind 로 표현하기 어려운 다중 그림자 */
+    .clay {
+      box-shadow:
+        12px 12px 28px rgba(184, 78, 31, 0.16),
+        inset -6px -6px 14px rgba(184, 78, 31, 0.10),
+        inset 6px 6px 14px rgba(255, 255, 255, 0.85);
+    }
+    .clay-press {
+      box-shadow:
+        0 6px 0 rgba(0, 0, 0, 0.14),
+        inset 0 -4px 0 rgba(0, 0, 0, 0.12),
+        inset 0 3px 0 rgba(255, 255, 255, 0.45);
+      transition: transform .12s ease, box-shadow .12s ease;
+    }
+    .clay-press:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.14), inset 0 -2px 0 rgba(0, 0, 0, 0.12), inset 0 3px 0 rgba(255, 255, 255, 0.45);
+    }
+    @keyframes squish {
+      0%, 100% { transform: scale(1, 1); }
+      25% { transform: scale(1.12, 0.88); }
+      50% { transform: scale(0.92, 1.08); }
+      75% { transform: scale(1.04, 0.96); }
+    }
+    .animate-squish { animation: squish 1.4s ease-in-out infinite; }
+    @keyframes floaty {
+      0%, 100% { transform: translateY(0) rotate(-4deg); }
+      50% { transform: translateY(-10px) rotate(4deg); }
+    }
+    .animate-floaty { animation: floaty 4s ease-in-out infinite; }
+    @keyframes popin {
+      0% { opacity: 0; transform: scale(.85); }
+      70% { transform: scale(1.03); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .animate-popin { animation: popin .5s cubic-bezier(.2,.9,.3,1.2) both; }
+    .bg-dots {
+      background-image: radial-gradient(rgba(249, 133, 69, 0.18) 1.5px, transparent 1.5px);
+      background-size: 22px 22px;
+    }
+    input[type=range].clay-range { -webkit-appearance: none; appearance: none; background: transparent; }
+    input[type=range].clay-range::-webkit-slider-runnable-track { height: 12px; border-radius: 999px; background: #FFDCC2; box-shadow: inset 2px 2px 4px rgba(184,78,31,.2); }
+    input[type=range].clay-range::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -7px; border-radius: 999px; background: #F98545; border: 4px solid #fff; box-shadow: 0 3px 8px rgba(184,78,31,.35); cursor: pointer; }
+    input[type=range].clay-range::-moz-range-track { height: 12px; border-radius: 999px; background: #FFDCC2; }
+    input[type=range].clay-range::-moz-range-thumb { width: 18px; height: 18px; border-radius: 999px; background: #F98545; border: 4px solid #fff; cursor: pointer; }
+    input[type=range].clay-range:focus-visible { outline: 3px solid #F98545; outline-offset: 4px; border-radius: 999px; }
+    @media (prefers-reduced-motion: reduce) {
+      .animate-squish, .animate-floaty, .animate-popin { animation: none; }
+    }
+  </style>
+</head>
+<body class="bg-dough-50 bg-dots text-cocoa-800 font-sans antialiased">
+  <div id="root"></div>
+  <script type="text/babel">
+    // ========================================
+    // React Hooks Destructuring
+    // ========================================
+    const { useState, useEffect, useRef, useCallback, useMemo } = React;
+
+    // ========================================
+    // ⚙️ 상수 & 데모 데이터
+    // ========================================
+    const MAX_FILE_MB = 10;
+    const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+
+    // 스타일 프리셋 — id는 server.js의 STYLE_PROMPTS와 1:1로 맞춘다 (swatch는 화면 표시용)
+    const STYLES = [
+      {
+        id: 'classic', name: '클래식 클레이', emoji: '🧸',
+        desc: '따뜻한 톤의 기본 점토 질감',
+        swatch: ['#F98545', '#FFC49C'],
+      },
+      {
+        id: 'pastel', name: '파스텔 소프트', emoji: '🍡',
+        desc: '말랑하고 뽀얀 파스텔 피규어',
+        swatch: ['#FF9EBB', '#BDE8FF'],
+      },
+      {
+        id: 'vivid', name: '플라스티신 비비드', emoji: '🎨',
+        desc: '쨍한 원색의 찰흙 장난감',
+        swatch: ['#FF4D4D', '#FFD23F'],
+      },
+      {
+        id: 'stopmotion', name: '스톱모션 무비', emoji: '🎬',
+        desc: '손자국이 남은 영화 속 클레이',
+        swatch: ['#8C5A3C', '#E3B27A'],
+      },
+    ];
+
+    const GEN_STEPS = [
+      { at: 0, label: '사진을 분석하는 중…' },
+      { at: 18, label: '얼굴과 윤곽을 찾는 중…' },
+      { at: 40, label: '점토를 반죽하는 중…' },
+      { at: 62, label: '말랑한 질감을 입히는 중…' },
+      { at: 82, label: '스튜디오 조명을 비추는 중…' },
+      { at: 96, label: '마무리 다듬는 중…' },
+    ];
+
+    // ========================================
+    // 🛠️ 유틸 — 이미지 로드 / 업로드 준비 / API 호출 / 샘플 생성
+    // ========================================
+    const loadImage = (src) => new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error('이미지를 불러오지 못했어요.'));
+      img.src = src;
+    });
+
+    const readFileAsDataURL = (file) => new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error('파일을 읽지 못했어요.'));
+      reader.readAsDataURL(file);
+    });
+
+    // 업로드 전 크기 줄이기 — 긴 변 1536px JPEG (요청 용량·Fal 처리 시간 절약, Vercel 4.5MB 제한 대응)
+    async function prepareUpload(src, maxSide = 1536) {
+      const img = await loadImage(src);
+      const ratio = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * ratio);
+      c.height = Math.round(img.naturalHeight * ratio);
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff'; // 투명 PNG가 검게 변하지 않도록
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      return c.toDataURL('image/jpeg', 0.9);
+    }
+
+    // 서버의 POST /api/clay 호출 → { output(dataURL), ... }
+    async function requestClay({ src, styleId, intensity }) {
+      const image = await prepareUpload(src);
+      let res;
+      try {
+        res = await fetch('/api/clay', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ image, styleId, intensity }),
+        });
+      } catch {
+        throw new Error('서버에 연결하지 못했어요. 서버가 켜져 있는지 확인해 주세요.');
+      }
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json || !json.success) {
+        throw new Error((json && json.message) || `이미지 생성에 실패했어요. (${res.status})`);
+      }
+      return json.data;
+    }
+
+    // 데모용 샘플 인물 사진 (외부 파일 없이 캔버스로 그린다)
+    const SAMPLE_PEOPLE = [
+      { id: 's1', name: '민지', skin: '#F2C4A0', hair: '#3B2418', shirt: '#4F8EF7', bg: ['#BFE3FF', '#E9F6FF'], hairStyle: 'long' },
+      { id: 's2', name: '준호', skin: '#D9A07A', hair: '#1E1410', shirt: '#2E9C76', bg: ['#FFE3B8', '#FFF5E6'], hairStyle: 'short' },
+      { id: 's3', name: '하루', skin: '#F7D6BF', hair: '#C96B3C', shirt: '#E0457A', bg: ['#E6DCFF', '#F6F2FF'], hairStyle: 'bob' },
+    ];
+
+    function drawSamplePortrait(p, size = 640) {
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      const ctx = c.getContext('2d');
+      const s = size / 640;
+      ctx.scale(s, s);
+      // 배경
+      const g = ctx.createLinearGradient(0, 0, 0, 640);
+      g.addColorStop(0, p.bg[0]); g.addColorStop(1, p.bg[1]);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 640, 640);
+      // 창문 빛
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.fillRect(60, 60, 140, 200); ctx.fillRect(440, 90, 120, 160);
+      // 긴 머리(뒤)
+      ctx.fillStyle = p.hair;
+      if (p.hairStyle === 'long') { ctx.beginPath(); ctx.ellipse(320, 330, 165, 210, 0, 0, Math.PI * 2); ctx.fill(); }
+      if (p.hairStyle === 'bob') { ctx.beginPath(); ctx.ellipse(320, 290, 160, 160, 0, 0, Math.PI * 2); ctx.fill(); }
+      // 상체
+      ctx.fillStyle = p.shirt;
+      ctx.beginPath(); ctx.ellipse(320, 650, 230, 170, 0, Math.PI, 0); ctx.fill();
+      // 목
+      ctx.fillStyle = p.skin;
+      ctx.fillRect(285, 380, 70, 110);
+      ctx.fillStyle = 'rgba(0,0,0,0.08)'; ctx.fillRect(285, 380, 70, 30);
+      // 얼굴
+      ctx.fillStyle = p.skin;
+      ctx.beginPath(); ctx.ellipse(320, 290, 125, 145, 0, 0, Math.PI * 2); ctx.fill();
+      // 귀
+      ctx.beginPath(); ctx.ellipse(196, 300, 22, 34, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(444, 300, 22, 34, 0, 0, Math.PI * 2); ctx.fill();
+      // 앞머리
+      ctx.fillStyle = p.hair;
+      ctx.beginPath();
+      if (p.hairStyle === 'short') {
+        ctx.ellipse(320, 200, 135, 85, 0, Math.PI, 0); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(320, 205, 130, 40, 0, 0, Math.PI); ctx.fill();
+      } else {
+        ctx.ellipse(320, 210, 138, 95, 0, Math.PI, 0); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(270, 215, 80, 45, -0.3, 0, Math.PI); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(380, 210, 70, 38, 0.3, 0, Math.PI); ctx.fill();
+      }
+      // 눈썹
+      ctx.strokeStyle = p.hair; ctx.lineWidth = 9; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(245, 252); ctx.quadraticCurveTo(270, 240, 295, 250); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(345, 250); ctx.quadraticCurveTo(370, 240, 395, 252); ctx.stroke();
+      // 눈
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.ellipse(270, 290, 24, 17, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(370, 290, 24, 17, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#2A1A14';
+      ctx.beginPath(); ctx.arc(272, 291, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(372, 291, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(276, 287, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(376, 287, 4, 0, Math.PI * 2); ctx.fill();
+      // 코
+      ctx.strokeStyle = 'rgba(120,60,30,0.35)'; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(322, 305); ctx.quadraticCurveTo(310, 340, 328, 345); ctx.stroke();
+      // 볼터치
+      ctx.fillStyle = 'rgba(255,120,120,0.28)';
+      ctx.beginPath(); ctx.ellipse(245, 340, 30, 18, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(395, 340, 30, 18, 0, 0, Math.PI * 2); ctx.fill();
+      // 입
+      ctx.strokeStyle = '#B8434F'; ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.moveTo(285, 372); ctx.quadraticCurveTo(320, 400, 355, 372); ctx.stroke();
+      // 얼굴 음영
+      const shade = ctx.createRadialGradient(280, 240, 40, 320, 300, 170);
+      shade.addColorStop(0, 'rgba(255,255,255,0.12)'); shade.addColorStop(1, 'rgba(90,40,20,0.14)');
+      ctx.fillStyle = shade;
+      ctx.beginPath(); ctx.ellipse(320, 290, 125, 145, 0, 0, Math.PI * 2); ctx.fill();
+      return c.toDataURL('image/jpeg', 0.92);
+    }
+
+    const formatTime = (ts) => new Date(ts).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+
+    // ========================================
+    // 🎨 Design System Components
+    // ========================================
+    function Button({ variant = 'primary', size = 'md', disabled = false, onClick, className = '', children, type = 'button', ...rest }) {
+      const variants = {
+        primary: 'bg-dough-500 text-white hover:bg-dough-600',
+        secondary: 'bg-white text-cocoa-800 hover:bg-dough-100',
+        danger: 'bg-berry-400 text-white hover:bg-berry-600',
+        ghost: 'bg-transparent text-cocoa-700 hover:bg-dough-100 !shadow-none',
+      };
+      const sizes = { sm: 'px-3 py-1.5 text-sm rounded-xl', md: 'px-5 py-2.5 text-base rounded-2xl', lg: 'px-7 py-4 text-lg rounded-3xl' };
+      return (
+        <button
+          type={type}
+          disabled={disabled}
+          onClick={onClick}
+          className={`clay-press inline-flex items-center justify-center gap-2 font-bold focus:outline-none focus-visible:ring-4 focus-visible:ring-dough-300 disabled:opacity-50 disabled:cursor-not-allowed ${variants[variant]} ${sizes[size]} ${className}`}
+          {...rest}
+        >
+          {children}
+        </button>
+      );
+    }
+
+    function Card({ className = '', children, ...rest }) {
+      return (
+        <div className={`clay bg-dough-100 rounded-[2rem] p-5 sm:p-6 ${className}`} {...rest}>
+          {children}
+        </div>
+      );
+    }
+
+    function Badge({ color = 'dough', className = '', children }) {
+      const colors = {
+        dough: 'bg-dough-200 text-dough-700',
+        mint: 'bg-mint-100 text-mint-600',
+        berry: 'bg-berry-100 text-berry-600',
+      };
+      return <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold ${colors[color]} ${className}`}>{children}</span>;
+    }
+
+    function Slider({ label, value, onChange, min = 0, max = 100, step = 1, disabled = false, hint }) {
+      const id = useMemo(() => `slider-${Math.random().toString(36).slice(2, 8)}`, []);
+      return (
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <label htmlFor={id} className="font-bold text-sm">{label}</label>
+            <span className="text-sm font-bold text-dough-600 tabular-nums">{value}%</span>
+          </div>
+          <input
+            id={id} type="range" min={min} max={max} step={step} value={value} disabled={disabled}
+            onChange={(e) => onChange(Number(e.target.value))}
+            className="clay-range w-full disabled:opacity-50"
+          />
+          {hint && <p className="mt-1.5 text-xs text-cocoa-700/70">{hint}</p>}
+        </div>
+      );
+    }
+
+    function ProgressBar({ value, label }) {
+      return (
+        <div role="progressbar" aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
+          <div className="h-4 rounded-full bg-dough-200 overflow-hidden" style={{ boxShadow: 'inset 2px 2px 5px rgba(184,78,31,.2)' }}>
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-dough-400 to-berry-400 transition-[width] duration-200 ease-out"
+              style={{ width: `${value}%`, boxShadow: 'inset 0 3px 0 rgba(255,255,255,.4)' }}
+            />
+          </div>
+        </div>
+      );
+    }
+
+    function Modal({ isOpen, onClose, title, size = 'md', children }) {
+      const dialogRef = useRef(null);
+      useEffect(() => {
+        if (!isOpen) return;
+        const onKey = (e) => e.key === 'Escape' && onClose();
+        document.addEventListener('keydown', onKey);
+        const prevOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        dialogRef.current?.focus();
+        return () => {
+          document.removeEventListener('keydown', onKey);
+          document.body.style.overflow = prevOverflow;
+        };
+      }, [isOpen, onClose]);
+      if (!isOpen) return null;
+      const sizes = { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-3xl' };
+      return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-cocoa-900/50 backdrop-blur-sm" onClick={onClose}>
+          <div
+            ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title}
+            className={`animate-popin w-full ${sizes[size]} bg-dough-50 rounded-[2rem] p-5 sm:p-6 clay focus:outline-none max-h-[90vh] overflow-y-auto`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-extrabold">{title}</h2>
+              <button onClick={onClose} aria-label="닫기" className="w-9 h-9 rounded-full bg-dough-200 hover:bg-dough-300 font-bold focus:outline-none focus-visible:ring-4 focus-visible:ring-dough-300">✕</button>
+            </div>
+            {children}
+          </div>
+        </div>
+      );
+    }
+
+    function Toast({ message, onClose }) {
+      useEffect(() => {
+        if (!message) return;
+        const t = setTimeout(onClose, 3200);
+        return () => clearTimeout(t);
+      }, [message, onClose]);
+      if (!message) return null;
+      return (
+        <div role="status" aria-live="polite" className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 animate-popin">
+          <div className="px-5 py-3 rounded-2xl bg-cocoa-800 text-white font-bold shadow-xl">{message}</div>
+        </div>
+      );
+    }
+
+    // ========================================
+    // 🧩 Common/Layout Components
+    // ========================================
+    function ClayBlob({ className = '', color = '#FFA26B' }) {
+      return (
+        <svg viewBox="0 0 120 120" className={className} aria-hidden="true">
+          <defs>
+            <radialGradient id={`g-${color.slice(1)}`} cx="35%" cy="30%" r="75%">
+              <stop offset="0%" stopColor="#fff" stopOpacity="0.7" />
+              <stop offset="35%" stopColor={color} />
+              <stop offset="100%" stopColor={color} stopOpacity="0.85" />
+            </radialGradient>
+          </defs>
+          <path fill={`url(#g-${color.slice(1)})`} d="M60 8c22 0 46 12 50 38s-8 54-38 62S12 102 9 74 30 8 60 8z" />
+        </svg>
+      );
+    }
+
+    function Header() {
+      return (
+        <header className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <div className="w-11 h-11 rounded-2xl bg-dough-500 clay-press flex items-center justify-center text-2xl" aria-hidden="true">🧸</div>
+            <div>
+              <p className="text-xl font-black leading-none tracking-tight">클레이미</p>
+              <p className="text-xs text-cocoa-700/70 font-semibold">ClayMe · AI 클레이 변환</p>
+            </div>
+          </div>
+          <Badge color="mint">FLUX AI</Badge>
+        </header>
+      );
+    }
+
+    function Hero() {
+      return (
+        <section className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-6 sm:pt-14 text-center">
+          <ClayBlob className="hidden sm:block absolute left-4 top-8 w-20 animate-floaty" color="#FF7FA3" />
+          <ClayBlob className="hidden sm:block absolute right-8 top-20 w-16 animate-floaty [animation-delay:1s]" color="#5CC9A1" />
+          <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight">
+            내 사진이 <span className="text-dough-500">말랑말랑</span><br className="sm:hidden" /> 클레이 인형으로
+          </h1>
+          <p className="mt-4 text-base sm:text-lg text-cocoa-700/80 font-medium">
+            사진 한 장만 올리면 손으로 빚은 듯한 3D 클레이 스타일 이미지를 만들어 드려요.
+          </p>
+        </section>
+      );
+    }
+
+    function StepTitle({ n, children, right }) {
+      return (
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="flex items-center gap-2.5 text-lg font-extrabold">
+            <span className="w-8 h-8 rounded-full bg-dough-500 text-white text-sm flex items-center justify-center clay-press" aria-hidden="true">{n}</span>
+            {children}
+          </h2>
+          {right}
+        </div>
+      );
+    }
+
+    function Footer() {
+      return (
+        <footer className="max-w-6xl mx-auto px-4 sm:px-6 py-10 text-center text-xs text-cocoa-700/60">
+          <p>※ 클레이 이미지는 Fal의 FLUX Kontext AI 모델로 생성돼요. 한 장에 10초 안팎 걸려요.</p>
+          <p className="mt-1">‘클레이로 만들기’를 누르면 사진이 이미지 생성을 위해 서버와 Fal로 전송돼요. 서버는 사진을 저장하지 않아요.</p>
+        </footer>
+      );
+    }
+
+    // ========================================
+    // 📄 Page Components (섹션 단위)
+    // ========================================
+    function UploadPanel({ source, onSelectFile, onSelectSample, onClear, disabled, error }) {
+      const inputRef = useRef(null);
+      const [dragging, setDragging] = useState(false);
+
+      const handleFiles = (files) => {
+        if (!files || !files.length || disabled) return;
+        onSelectFile(files[0]);
+      };
+
+      return (
+        <Card>
+          <StepTitle n="1" right={source && !disabled && <Button variant="ghost" size="sm" onClick={onClear}>다시 선택</Button>}>
+            사진 올리기
+          </StepTitle>
+
+          {source ? (
+            <div className="relative animate-popin">
+              <img src={source.src} alt="업로드한 원본 사진" className="w-full aspect-square object-cover rounded-3xl bg-white" />
+              <div className="absolute left-3 bottom-3"><Badge color="mint">✓ {source.name}</Badge></div>
+            </div>
+          ) : (
+            <div
+              role="button" tabIndex={0}
+              aria-label="사진 파일 선택 또는 끌어다 놓기"
+              onClick={() => inputRef.current?.click()}
+              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), inputRef.current?.click())}
+              onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={(e) => { e.preventDefault(); setDragging(false); handleFiles(e.dataTransfer.files); }}
+              className={`aspect-square rounded-3xl border-4 border-dashed flex flex-col items-center justify-center text-center p-6 cursor-pointer transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-dough-300 ${dragging ? 'border-dough-500 bg-dough-200' : 'border-dough-300 bg-white/70 hover:bg-white'}`}
+            >
+              <div className="text-6xl animate-squish" aria-hidden="true">📸</div>
+              <p className="mt-4 font-extrabold text-lg">사진을 끌어다 놓거나 눌러서 선택</p>
+              <p className="mt-1 text-sm text-cocoa-700/70">JPG · PNG · WEBP · 최대 {MAX_FILE_MB}MB</p>
+              <p className="mt-1 text-xs text-cocoa-700/60">얼굴이 정면으로 잘 보이는 사진일수록 좋아요</p>
+            </div>
+          )}
+
+          <input ref={inputRef} type="file" accept={ACCEPTED_TYPES.join(',')} className="hidden" onChange={(e) => { handleFiles(e.target.files); e.target.value = ''; }} />
+
+          {error && <p role="alert" className="mt-3 text-sm font-bold text-berry-600">⚠️ {error}</p>}
+
+          <div className="mt-5">
+            <p className="text-sm font-bold mb-2">사진이 없다면? 샘플로 체험해 보세요</p>
+            <div className="grid grid-cols-3 gap-2.5">
+              {SAMPLE_PEOPLE.map((p) => (
+                <button
+                  key={p.id} disabled={disabled}
+                  onClick={() => onSelectSample(p)}
+                  className={`group rounded-2xl overflow-hidden bg-white p-1.5 clay-press focus:outline-none focus-visible:ring-4 focus-visible:ring-dough-300 disabled:opacity-50 ${source?.id === p.id ? 'ring-4 ring-dough-500' : ''}`}
+                  aria-label={`샘플 사진 ${p.name} 사용`}
+                >
+                  <SampleThumb person={p} />
+                  <span className="block text-xs font-bold py-1">{p.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </Card>
+      );
+    }
+
+    // 샘플 썸네일은 한 번만 그려서 캐싱
+    const sampleCache = {};
+    const getSampleSrc = (p) => (sampleCache[p.id] ||= drawSamplePortrait(p));
+    function SampleThumb({ person }) {
+      const src = useMemo(() => getSampleSrc(person), [person]);
+      return <img src={src} alt="" className="w-full aspect-square object-cover rounded-xl" />;
+    }
+
+    function StylePanel({ styleId, setStyleId, intensity, setIntensity, disabled, canGenerate, onGenerate }) {
+      return (
+        <Card>
+          <StepTitle n="2">스타일 고르기</StepTitle>
+          <div role="radiogroup" aria-label="클레이 스타일" className="grid grid-cols-2 gap-3">
+            {STYLES.map((s) => {
+              const active = s.id === styleId;
+              return (
+                <button
+                  key={s.id} role="radio" aria-checked={active} disabled={disabled}
+                  onClick={() => setStyleId(s.id)}
+                  className={`text-left rounded-2xl p-3.5 transition-all focus:outline-none focus-visible:ring-4 focus-visible:ring-dough-300 disabled:opacity-60 ${active ? 'bg-white ring-4 ring-dough-500 -translate-y-0.5 shadow-lg' : 'bg-white/60 hover:bg-white'}`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-2xl" aria-hidden="true">{s.emoji}</span>
+                    <span className="flex -space-x-1.5" aria-hidden="true">
+                      {s.swatch.map((c) => <span key={c} className="w-4 h-4 rounded-full border-2 border-white" style={{ background: c }} />)}
+                    </span>
+                  </div>
+                  <p className="mt-2 font-extrabold text-sm sm:text-base">{s.name}</p>
+                  <p className="text-xs text-cocoa-700/70 leading-snug">{s.desc}</p>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="mt-6">
+            <Slider
+              label="클레이 강도" value={intensity} onChange={setIntensity} min={10} max={100} disabled={disabled}
+              hint="높을수록 더 뭉툭하고 입체적인 점토 느낌이 나요."
+            />
+          </div>
+
+          <Button size="lg" className="w-full mt-6" disabled={!canGenerate || disabled} onClick={onGenerate}>
+            {disabled ? <><span className="animate-squish inline-block">🧸</span> 빚는 중…</> : '✨ 클레이로 만들기'}
+          </Button>
+          {!canGenerate && !disabled && <p className="mt-2 text-center text-xs text-cocoa-700/70">먼저 사진을 올려 주세요</p>}
+        </Card>
+      );
+    }
+
+    function CompareView({ before, after }) {
+      const [pos, setPos] = useState(50);
+      return (
+        <div className="relative rounded-3xl overflow-hidden bg-white select-none">
+          <img src={after} alt="클레이 스타일로 변환된 이미지" className="w-full block" />
+          <img
+            src={before} alt="" aria-hidden="true"
+            className="absolute inset-0 w-full h-full"
+            style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }}
+          />
+          <div className="absolute top-0 bottom-0 w-1 bg-white shadow pointer-events-none" style={{ left: `${pos}%` }}>
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white shadow-lg flex items-center justify-center text-xs font-black text-dough-600">⇆</div>
+          </div>
+          <span className="absolute top-3 left-3 pointer-events-none"><Badge>원본</Badge></span>
+          <span className="absolute top-3 right-3 pointer-events-none"><Badge color="berry">클레이</Badge></span>
+          <input
+            type="range" min="0" max="100" value={pos} onChange={(e) => setPos(Number(e.target.value))}
+            aria-label="원본과 결과 비교 슬라이더"
+            className="absolute inset-0 w-full h-full opacity-0 cursor-ew-resize"
+          />
+        </div>
+      );
+    }
+
+    function ResultPanel({ status, progress, stepLabel, result, error, onDownload, onRegenerate, onRetry }) {
+      const [view, setView] = useState('result');
+      useEffect(() => { if (result) setView('result'); }, [result]);
+
+      return (
+        <Card className="lg:sticky lg:top-6">
+          <StepTitle
+            n="3"
+            right={result && status === 'done' && (
+              <div role="tablist" aria-label="결과 보기 방식" className="flex bg-white/70 rounded-xl p-1 text-sm font-bold">
+                {[['result', '결과'], ['compare', '비교']].map(([k, label]) => (
+                  <button key={k} role="tab" aria-selected={view === k} onClick={() => setView(k)}
+                    className={`px-3 py-1 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-dough-400 ${view === k ? 'bg-dough-500 text-white' : 'text-cocoa-700'}`}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+          >
+            결과 확인
+          </StepTitle>
+
+          {status === 'idle' && (
+            <div className="aspect-square rounded-3xl bg-white/60 flex flex-col items-center justify-center text-center p-8">
+              <div className="flex gap-2 text-5xl" aria-hidden="true"><span>🧸</span><span>🎨</span><span>✨</span></div>
+              <p className="mt-4 font-extrabold">아직 만든 작품이 없어요</p>
+              <p className="mt-1 text-sm text-cocoa-700/70">사진을 올리고 스타일을 고른 뒤<br />‘클레이로 만들기’를 눌러 주세요.</p>
+            </div>
+          )}
+
+          {status === 'loading' && (
+            <div className="aspect-square rounded-3xl bg-white/70 flex flex-col items-center justify-center p-8" aria-busy="true">
+              <div className="relative">
+                <ClayBlob className="w-28 animate-squish" color="#FFA26B" />
+                <span className="absolute inset-0 flex items-center justify-center text-3xl" aria-hidden="true">👐</span>
+              </div>
+              <p className="mt-6 font-extrabold text-lg" aria-live="polite">{stepLabel}</p>
+              <div className="w-full max-w-xs mt-4">
+                <ProgressBar value={progress} label="이미지 생성 진행률" />
+                <p className="mt-2 text-center text-sm font-bold text-dough-600 tabular-nums">{Math.round(progress)}%</p>
+              </div>
+            </div>
+          )}
+
+          {status === 'error' && (
+            <div className="aspect-square rounded-3xl bg-berry-100 flex flex-col items-center justify-center text-center p-8" role="alert">
+              <div className="text-5xl" aria-hidden="true">🫠</div>
+              <p className="mt-4 font-extrabold">점토가 녹아버렸어요</p>
+              <p className="mt-1 text-sm text-cocoa-700/80">{error}</p>
+              <Button className="mt-5" variant="danger" onClick={onRetry}>다시 시도</Button>
+            </div>
+          )}
+
+          {status === 'done' && result && (
+            <div className="animate-popin">
+              {view === 'result'
+                ? <img src={result.output} alt={`${result.styleName} 스타일로 변환된 클레이 이미지`} className="w-full rounded-3xl" />
+                : <CompareView before={result.input} after={result.output} />}
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <Badge>{result.styleEmoji} {result.styleName}</Badge>
+                <Badge color="mint">강도 {result.intensity}%</Badge>
+                <span className="text-xs text-cocoa-700/60 ml-auto">{formatTime(result.createdAt)} 생성</span>
+              </div>
+              <div className="mt-4 grid grid-cols-2 gap-3">
+                <Button variant="secondary" onClick={onRegenerate}>🔄 다시 빚기</Button>
+                <Button onClick={() => onDownload(result)}>⬇️ 저장하기</Button>
+              </div>
+            </div>
+          )}
+        </Card>
+      );
+    }
+
+    function HistoryGallery({ items, onOpen, onClearAll }) {
+      return (
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 mt-8" aria-labelledby="history-title">
+          <Card>
+            <div className="flex items-center justify-between mb-4">
+              <h2 id="history-title" className="text-lg font-extrabold">🖼️ 내 클레이 갤러리 <span className="text-dough-600">{items.length}</span></h2>
+              {items.length > 0 && <Button variant="ghost" size="sm" onClick={onClearAll}>모두 지우기</Button>}
+            </div>
+            {items.length === 0 ? (
+              <p className="py-8 text-center text-sm text-cocoa-700/70">만든 이미지가 여기에 모여요. 여러 스타일로 만들어 비교해 보세요!</p>
+            ) : (
+              <ul className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-3">
+                {items.map((it) => (
+                  <li key={it.id}>
+                    <button onClick={() => onOpen(it)} aria-label={`${it.styleName} 결과 크게 보기`}
+                      className="w-full rounded-2xl overflow-hidden bg-white p-1.5 clay-press hover:-translate-y-0.5 transition-transform focus:outline-none focus-visible:ring-4 focus-visible:ring-dough-300">
+                      <img src={it.output} alt="" className="w-full aspect-square object-cover rounded-xl" />
+                      <span className="block text-[11px] font-bold py-1 truncate">{it.styleEmoji} {it.styleName}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </section>
+      );
+    }
+
+    function HowItWorks() {
+      const items = [
+        { e: '📸', t: '사진 업로드', d: '정면 얼굴 사진 한 장이면 충분해요' },
+        { e: '🎨', t: '스타일 선택', d: '4가지 클레이 질감 중 골라요' },
+        { e: '🧸', t: '클레이 완성', d: '저장하고 프로필로 써 보세요' },
+      ];
+      return (
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 mt-8 grid sm:grid-cols-3 gap-4">
+          {items.map((it, i) => (
+            <div key={it.t} className="rounded-3xl bg-white/70 p-5 flex items-start gap-3">
+              <span className="text-3xl" aria-hidden="true">{it.e}</span>
+              <div>
+                <p className="font-extrabold">{i + 1}. {it.t}</p>
+                <p className="text-sm text-cocoa-700/70">{it.d}</p>
+              </div>
+            </div>
+          ))}
+        </section>
+      );
+    }
+
+    // ========================================
+    // 🚀 App Component
+    // ========================================
+    function App() {
+      const [source, setSource] = useState(null); // { id, name, src }
+      const [uploadError, setUploadError] = useState('');
+      const [styleId, setStyleId] = useState(STYLES[0].id);
+      const [intensity, setIntensity] = useState(70);
+      const [status, setStatus] = useState('idle'); // idle | loading | done | error
+      const [progress, setProgress] = useState(0);
+      const [genError, setGenError] = useState('');
+      const [result, setResult] = useState(null);
+      const [history, setHistory] = useState([]);
+      const [modalItem, setModalItem] = useState(null);
+      const [toast, setToast] = useState('');
+      const timerRef = useRef(null);
+
+      const style = STYLES.find((s) => s.id === styleId);
+      const stepLabel = [...GEN_STEPS].reverse().find((s) => progress >= s.at)?.label ?? GEN_STEPS[0].label;
+
+      useEffect(() => () => clearInterval(timerRef.current), []);
+
+      const handleSelectFile = useCallback(async (file) => {
+        setUploadError('');
+        if (!ACCEPTED_TYPES.includes(file.type)) {
+          setUploadError('JPG, PNG, WEBP, GIF 이미지만 올릴 수 있어요.');
+          return;
+        }
+        if (file.size > MAX_FILE_MB * 1024 * 1024) {
+          setUploadError(`파일이 너무 커요. ${MAX_FILE_MB}MB 이하로 올려 주세요.`);
+          return;
+        }
+        try {
+          const src = await readFileAsDataURL(file);
+          await loadImage(src); // 깨진 이미지 사전 검증
+          setSource({ id: `u-${Date.now()}`, name: file.name.length > 18 ? file.name.slice(0, 16) + '…' : file.name, src });
+        } catch (e) {
+          setUploadError(e.message);
+        }
+      }, []);
+
+      const handleSelectSample = useCallback((p) => {
+        setUploadError('');
+        setSource({ id: p.id, name: `샘플 · ${p.name}`, src: getSampleSrc(p) });
+      }, []);
+
+      const generate = useCallback(() => {
+        if (!source || status === 'loading') return;
+        clearInterval(timerRef.current);
+        setStatus('loading'); setProgress(0); setGenError('');
+        const snapshot = { source, style, intensity };
+
+        // 진행률은 시간 기반 추정치 — 응답이 오기 전까지 97%에서 멈춘다
+        let p = 0;
+        timerRef.current = setInterval(() => {
+          p = Math.min(97, p + (97 - p) * 0.035 + 0.15);
+          setProgress(p);
+        }, 150);
+
+        requestClay({ src: snapshot.source.src, styleId: snapshot.style.id, intensity: snapshot.intensity })
+          .then((data) => {
+            clearInterval(timerRef.current);
+            const item = {
+              id: `r-${Date.now()}`,
+              input: snapshot.source.src,
+              output: data.output,
+              styleId: snapshot.style.id,
+              styleName: snapshot.style.name,
+              styleEmoji: snapshot.style.emoji,
+              intensity: snapshot.intensity,
+              createdAt: Date.now(),
+            };
+            setProgress(100);
+            setResult(item);
+            setHistory((h) => [item, ...h].slice(0, 12));
+            setStatus('done');
+            setToast('🎉 클레이 이미지가 완성됐어요!');
+          })
+          .catch((e) => {
+            clearInterval(timerRef.current);
+            setGenError(e.message || '알 수 없는 오류가 발생했어요.');
+            setStatus('error');
+          });
+      }, [source, style, intensity, status]);
+
+      const handleDownload = useCallback((item) => {
+        const a = document.createElement('a');
+        a.href = item.output;
+        a.download = `clayme-${item.styleId}-${item.createdAt}.jpg`;
+        document.body.appendChild(a); a.click(); a.remove();
+        setToast('⬇️ 이미지를 저장했어요');
+      }, []);
+
+      const clearSource = () => { setSource(null); setUploadError(''); };
+      const closeModal = useCallback(() => setModalItem(null), []);
+      const closeToast = useCallback(() => setToast(''), []);
+
+      return (
+        <div className="min-h-screen">
+          <Header />
+          <Hero />
+
+          <main className="max-w-6xl mx-auto px-4 sm:px-6 grid lg:grid-cols-3 gap-5 items-start">
+            <UploadPanel
+              source={source} onSelectFile={handleSelectFile} onSelectSample={handleSelectSample}
+              onClear={clearSource} disabled={status === 'loading'} error={uploadError}
+            />
+            <StylePanel
+              styleId={styleId} setStyleId={setStyleId} intensity={intensity} setIntensity={setIntensity}
+              disabled={status === 'loading'} canGenerate={!!source} onGenerate={generate}
+            />
+            <ResultPanel
+              status={status} progress={progress} stepLabel={stepLabel} result={result} error={genError}
+              onDownload={handleDownload} onRegenerate={generate} onRetry={generate}
+            />
+          </main>
+
+          <HowItWorks />
+          <HistoryGallery items={history} onOpen={setModalItem} onClearAll={() => setHistory([])} />
+          <Footer />
+
+          <Modal isOpen={!!modalItem} onClose={closeModal} title={modalItem ? `${modalItem.styleEmoji} ${modalItem.styleName}` : ''} size="lg">
+            {modalItem && (
+              <div>
+                <CompareView before={modalItem.input} after={modalItem.output} />
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                  <Badge color="mint">강도 {modalItem.intensity}%</Badge>
+                  <span className="text-xs text-cocoa-700/60">{formatTime(modalItem.createdAt)} 생성</span>
+                  <Button size="sm" className="ml-auto" onClick={() => handleDownload(modalItem)}>⬇️ 저장하기</Button>
+                </div>
+              </div>
+            )}
+          </Modal>
+
+          <Toast message={toast} onClose={closeToast} />
+        </div>
+      );
+    }
+
+    // ========================================
+    // Rendering
+    // ========================================
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
